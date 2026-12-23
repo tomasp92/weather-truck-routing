@@ -22,7 +22,6 @@ export function usePlaceSearch() {
 
   const search = useDebouncedCallback(async (text: string) => {
     const signal = startRequest()
-    setStatus('loading')
     try {
       showOptions(await searchPlaces(text, signal))
     } catch {
@@ -34,8 +33,14 @@ export function usePlaceSearch() {
     // The text also changes when an option is chosen. That is not a search.
     const text = reason === 'input' ? input.trim() : ''
     setQuery(text)
-    if (text.length >= MIN_LENGTH) void search(text)
-    else search.cancel()
+    if (text.length >= MIN_LENGTH) {
+      // From the first letter, or the pause before the search looks like "no results".
+      setStatus('loading')
+      void search(text)
+    } else {
+      setStatus('idle')
+      search.cancel()
+    }
   }
 
   const searching = query.length >= MIN_LENGTH
