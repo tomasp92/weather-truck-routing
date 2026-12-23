@@ -4,7 +4,7 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import { memo } from 'react'
-import { formatTime } from '../format'
+import { formatWeekdayAndTime } from '../format'
 import type { TruckRoute } from '../types'
 import { RiskChip } from './RiskChip'
 
@@ -37,7 +37,7 @@ export const CheckpointTable = memo(function CheckpointTable({ route, timeZone }
         {route.checkpoints.map((point) => (
           <TableRow key={point.mile} title={point.load_rule ?? undefined}>
             <TableCell align="right">{Math.round(point.mile)}</TableCell>
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>{shortTime(point.eta, timeZone)}</TableCell>
+            <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatWeekdayAndTime(point.eta, timeZone)}</TableCell>
             <TableCell align="right">{Math.round(point.wind_mph)}</TableCell>
             <TableCell align="right">{point.rain_in_h.toFixed(2)}</TableCell>
             <TableCell align="right">{point.snow_in_h.toFixed(2)}</TableCell>
@@ -50,9 +50,3 @@ export const CheckpointTable = memo(function CheckpointTable({ route, timeZone }
     </Table>
   )
 })
-
-/** "Thu 8:00 AM": the full date is on the route card. */
-function shortTime(iso: string, timeZone: string) {
-  const [weekday, , time] = formatTime(iso, timeZone).split(', ')
-  return `${weekday} ${time.replace(/ [A-Z+\-0-9:]+$/, '')}`
-}
