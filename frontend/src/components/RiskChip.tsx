@@ -2,7 +2,11 @@ import Chip from '@mui/material/Chip'
 import { RISKS } from '../risk'
 import type { RiskLevel } from '../types'
 
-export function RiskChip({ level }: { level: RiskLevel }) {
+interface RiskChipProps {
+  level: RiskLevel
+}
+
+export function RiskChip({ level }: RiskChipProps) {
   const risk = RISKS[level]
   return (
     <Chip

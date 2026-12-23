@@ -1,25 +1,19 @@
-import { memo, useEffect } from 'react'
-import { CircleMarker, Polyline, Popup, Tooltip, useMap } from 'react-leaflet'
+import { memo } from 'react'
+import { CircleMarker, Polyline, Popup, Tooltip } from 'react-leaflet'
 import { formatTime } from '../format'
+import { useFitRoutes } from '../hooks/useFitRoutes'
 import { RISKS } from '../risk'
 import type { Checkpoint, Plan, TruckRoute } from '../types'
 
-interface Props {
+interface RouteLayersProps {
   plan: Plan
   selectedId: string
   onSelect: (id: string) => void
 }
 
 /** The routes and their checkpoints. Memoized: the slider must not redraw them. */
-export const RouteLayers = memo(function RouteLayers({ plan, selectedId, onSelect }: Props) {
-  const map = useMap()
-
-  useEffect(() => {
-    map.fitBounds(
-      plan.routes.flatMap((route) => route.geometry),
-      { padding: [30, 30] },
-    )
-  }, [map, plan])
+export const RouteLayers = memo(function RouteLayers({ plan, selectedId, onSelect }: RouteLayersProps) {
+  useFitRoutes(plan)
 
   // The selected route goes last, so it is drawn on top.
   const ordered = [...plan.routes].sort(
@@ -91,7 +85,12 @@ function RouteLayer({ route, selected, timeZone, onSelect }: RouteLayerProps) {
   )
 }
 
-function CheckpointDetails({ point, timeZone }: { point: Checkpoint; timeZone: string }) {
+interface CheckpointDetailsProps {
+  point: Checkpoint
+  timeZone: string
+}
+
+function CheckpointDetails({ point, timeZone }: CheckpointDetailsProps) {
   const conditions = [
     ['Wind', `${Math.round(point.wind_mph)} mph`, point.wind_risk],
     ['Rain', `${point.rain_in_h.toFixed(2)} in/h`, point.rain_risk],

@@ -3,57 +3,40 @@ import Button from '@mui/material/Button'
 import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
-import { useState, type FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import type { FieldErrors } from '../api'
-import { nextFullHour, toLocalInput } from '../format'
-import type { Place, TripRequest } from '../types'
+import { useTripForm } from '../hooks/useTripForm'
+import type { TripRequest } from '../types'
 import { PlaceField } from './PlaceField'
 
-interface Props {
+interface TripFormProps {
   loading: boolean
   errors: FieldErrors
   onSubmit: (trip: TripRequest) => void
 }
 
-const CHICAGO: Place = {
-  label: 'Chicago, Illinois',
-  lat: 41.85003,
-  lon: -87.65005,
-  timezone: 'America/Chicago',
-}
-const DENVER: Place = {
-  label: 'Denver, Colorado',
-  lat: 39.73915,
-  lon: -104.9847,
-  timezone: 'America/Denver',
-}
 const MAX_LOAD_LB = 80_000
 const INTERVALS = [10, 25, 50]
 
-export function TripForm({ loading, errors, onSubmit }: Props) {
-  const [origin, setOrigin] = useState<Place | null>(CHICAGO)
-  const [destination, setDestination] = useState<Place | null>(DENVER)
-  const [departure, setDeparture] = useState(() => toLocalInput(nextFullHour(), CHICAGO.timezone))
-  const [departureEdited, setDepartureEdited] = useState(false)
-  const [load, setLoad] = useState('42000')
-  const [interval, setInterval] = useState(25)
-
-  function changeOrigin(place: Place | null) {
-    setOrigin(place)
-    // The time is local to the origin, so the default depends on it.
-    if (place && !departureEdited) setDeparture(toLocalInput(nextFullHour(), place.timezone))
-  }
+export function TripForm({ loading, errors, onSubmit }: TripFormProps) {
+  const {
+    origin,
+    destination,
+    departure,
+    load,
+    intervalMiles,
+    changeOrigin,
+    changeDeparture,
+    setDestination,
+    setLoad,
+    setIntervalMiles,
+    buildTrip,
+  } = useTripForm()
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!origin || !destination) return
-    onSubmit({
-      origin,
-      destination,
-      departure,
-      load_lb: Number(load),
-      interval_miles: interval,
-    })
+    const trip = buildTrip()
+    if (trip) onSubmit(trip)
   }
 
   return (
@@ -82,10 +65,7 @@ export function TripForm({ loading, errors, onSubmit }: Props) {
         label="Departure (origin's local time)"
         type="datetime-local"
         value={departure}
-        onChange={(event) => {
-          setDeparture(event.target.value)
-          setDepartureEdited(true)
-        }}
+        onChange={(event) => changeDeparture(event.target.value)}
         error={!!errors.departure}
         helperText={errors.departure}
         slotProps={{ inputLabel: { shrink: true } }}
@@ -109,8 +89,8 @@ export function TripForm({ loading, errors, onSubmit }: Props) {
       <TextField
         select
         label="Check weather every"
-        value={interval}
-        onChange={(event) => setInterval(Number(event.target.value))}
+        value={intervalMiles}
+        onChange={(event) => setIntervalMiles(Number(event.target.value))}
         size="small"
       >
         {INTERVALS.map((miles) => (

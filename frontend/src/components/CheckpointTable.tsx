@@ -8,12 +8,12 @@ import { formatTime } from '../format'
 import type { TruckRoute } from '../types'
 import { RiskChip } from './RiskChip'
 
-interface Props {
+interface CheckpointTableProps {
   route: TruckRoute
   timeZone: string
 }
 
-export const CheckpointTable = memo(function CheckpointTable({ route, timeZone }: Props) {
+export const CheckpointTable = memo(function CheckpointTable({ route, timeZone }: CheckpointTableProps) {
   return (
     <Table
       size="small"

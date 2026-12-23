@@ -1,0 +1,44 @@
+import type { AutocompleteInputChangeReason } from '@mui/material/Autocomplete'
+import { useState } from 'react'
+import { useDebouncedCallback } from 'use-debounce'
+import { searchPlaces } from '../api'
+import type { Place } from '../types'
+import { useLatestRequest } from './useLatestRequest'
+
+const SEARCH_DELAY_MS = 250
+const MIN_LENGTH = 2
+
+/** Searches places as the user types. */
+export function usePlaceSearch() {
+  const [query, setQuery] = useState('')
+  const [options, setOptions] = useState<Place[]>([])
+  const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>('idle')
+  const startRequest = useLatestRequest()
+
+  function showOptions(places: Place[]) {
+    setOptions(places)
+    setStatus('idle')
+  }
+
+  const search = useDebouncedCallback(async (text: string) => {
+    const signal = startRequest()
+    setStatus('loading')
+    try {
+      showOptions(await searchPlaces(text, signal))
+    } catch {
+      if (!signal.aborted) setStatus('failed')
+    }
+  }, SEARCH_DELAY_MS)
+
+  function changeQuery(input: string, reason: AutocompleteInputChangeReason) {
+    // The text also changes when an option is chosen. That is not a search.
+    const text = reason === 'input' ? input.trim() : ''
+    setQuery(text)
+    if (text.length >= MIN_LENGTH) void search(text)
+    else search.cancel()
+  }
+
+  const searching = query.length >= MIN_LENGTH
+
+  return { options: searching ? options : [], status, searching, changeQuery }
+}

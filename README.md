@@ -49,8 +49,9 @@ backend/routing/
     geocoding_client.py       place search
     planner.py, heatmap.py    put the pieces together
 frontend/src/
-  App.tsx                     state and layout
-  components/                 form, map layers, route cards, slider
+  App.tsx                     the trip plan and the main panels
+  hooks/                      state and requests, one custom hook per concern
+  components/                 page layout, form, map and its layers, route cards
 ```
 
 | Endpoint | Purpose |
