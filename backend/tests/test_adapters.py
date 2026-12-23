@@ -1,11 +1,12 @@
 """Each adapter turns its provider's format into the app's own."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 import requests
 
 from routing.adapters.http import request_json, session
+from routing.adapters.national_weather_service import NationalWeatherService
 from routing.adapters.open_meteo_places import OpenMeteoPlaces
 from routing.adapters.open_meteo_weather import OpenMeteoWeather
 from routing.adapters.osrm import Osrm
@@ -192,6 +193,68 @@ def test_weather_rejected(answer):
     answer(400, {"error": True})
     with pytest.raises(UpstreamError):
         OpenMeteoWeather().fetch_hours([A], DAY, DAY)
+
+
+# --- National Weather Service -----------------------------------------------
+
+
+def nws_grid(**changes):
+    def series(*values):
+        return {"values": [{"validTime": period, "value": value} for period, value in values]}
+
+    midnight, six = "2026-12-24T00:00:00+00:00", "2026-12-24T06:00:00+00:00"
+    grid = {
+        "windSpeed": series((f"{midnight}/PT2H", 16.09344), (f"{six}/P1DT1H", 32.18688)),
+        "windGust": series((f"{midnight}/PT2H", 48.28032)),
+        "quantitativePrecipitation": series((f"{midnight}/PT6H", 15.24)),
+        "snowfallAmount": series((f"{midnight}/PT6H", 152.4)),
+    }
+    return {"properties": grid | changes}
+
+
+@pytest.fixture
+def nws(monkeypatch):
+    """Answers the grid of a place, and then its forecast. Returns the URLs asked for."""
+    urls = []
+
+    def fake(method, url, **kwargs):
+        urls.append(url)
+        if "/points/" in url:
+            return FakeResponse(200, {"properties": {"forecastGridData": "https://nws/grid"}})
+        return FakeResponse(200, nws_grid())
+
+    monkeypatch.setattr(session, "request", fake)
+    return urls
+
+
+def test_nws_units_and_periods(nws):
+    (hours,) = NationalWeatherService().fetch_hours([A], DAY, DAY)
+    midnight = int(datetime(2026, 12, 24, tzinfo=UTC).timestamp())
+
+    def at(hour):
+        return hours[midnight + hour * 3600]
+
+    assert len(hours) == 24
+    assert (at(0).wind_mph, at(0).gust_mph) == (10, 30)
+    assert at(2).wind_mph is None  # between two periods
+    assert at(23).wind_mph == 20  # the period lasts a day and an hour
+
+    # 0.6 in of rain and 6 in of snow in six hours, by the end of each hour.
+    assert at(0).rain_in is None
+    assert (at(1).rain_in, at(1).snow_in) == (0.1, 1)
+    assert (at(6).rain_in, at(6).snow_in) == (0.1, 1)
+    assert at(7).rain_in is None
+
+
+def test_nws_remembers_the_grid_of_each_place(nws):
+    for _ in range(2):
+        NationalWeatherService().fetch_hours([A], DAY, DAY)
+    assert nws == ["https://api.weather.gov/points/40,-100", "https://nws/grid", "https://nws/grid"]
+
+
+def test_nws_has_no_forecast_outside_the_us(answer):
+    answer(404, {"title": "Data Unavailable For Requested Point"})
+    assert NationalWeatherService().fetch_hours([A], DAY, DAY) == [{}]
 
 
 # --- Open-Meteo places ------------------------------------------------------
