@@ -4,7 +4,7 @@ import pytest
 
 from routing import adapters
 from routing.adapters.base import HourlyWeather
-from routing.exceptions import NoRouteFound, UpstreamError
+from routing.exceptions import NoRouteFound, UpstreamError, WeatherBusy
 from routing.services.forecast import get_forecast
 from routing.services.places import search_places
 from routing.services.route import build_route
@@ -100,6 +100,7 @@ class FakeWeather:
     """Each hour's wind is the hour of the day; its rain is a tenth of that."""
 
     batch_size = 100
+    points_per_minute = 600
 
     def __init__(self):
         self.calls = []
@@ -150,6 +151,27 @@ def test_weather_is_batched_and_cached(weather):
     get_forecast([(50, -90), (50.01, -90.01)], NOON, NOON)
     assert len(weather.calls) == 3
     assert weather.calls[-1] == [(50, -90)]
+
+
+def test_weather_quota(weather, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr("routing.services.quota.time.time", lambda: clock[0])
+    ask = lambda lat, count: get_forecast(  # noqa: E731
+        [(lat, -100 + i / 10) for i in range(count)], NOON, NOON
+    )
+    ask(30, 400)
+    clock[0] += 20
+    ask(31, 150)
+    requests_before = len(weather.calls)
+
+    with pytest.raises(WeatherBusy) as busy:
+        ask(32, 100)
+    assert busy.value.wait == 40  # when the first 400 points leave the window
+    assert len(weather.calls) == requests_before
+    ask(30, 400)  # cached points are free
+
+    clock[0] += 41
+    ask(32, 100)
 
 
 # --- Places -----------------------------------------------------------------

@@ -5,6 +5,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from routing.exceptions import WeatherBusy
 from routing.services import planner
 from routing.services.heatmap import MAX_CELLS, corridor_grid
 from routing.services.planner import checkpoint_miles, choose_interval
@@ -140,6 +141,17 @@ def test_too_many_plans_from_one_address(upstream):
     )
     assert send(HTTP_X_FORWARDED_FOR="1.2.3.4").status_code == 429
     assert send(REMOTE_ADDR="5.6.7.8").status_code == 201
+
+
+def test_weather_quota_says_when_to_come_back(upstream, monkeypatch):
+    def busy(*args):
+        raise WeatherBusy(34)
+
+    monkeypatch.setattr(planner, "get_forecast", busy)
+    response = post(payload())
+    assert response.status_code == 503
+    assert response["Retry-After"] == "34"
+    assert "34 seconds" in response.json()["detail"]
 
 
 def test_checkpoint_miles():

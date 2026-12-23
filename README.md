@@ -80,6 +80,7 @@ frontend/src/
 - **Generated alternatives** can include a visible detour, because they are forced through a point beside the direct line.
 - **The heatmap sends all 49 hours at once** (about 20 KB). The slider then needs no requests, and only the cells that change are redrawn, on a canvas.
 - **The heatmap grid gets coarser on long trips**, to stay within 150 cells. Open-Meteo's free plan allows 600 locations per minute.
+- **The weather quota is counted in points**, not requests: a long trip uses most of a minute's 600. When it runs out, the API answers 503 and says how many seconds to wait.
 - **Very long trips widen the checkpoint interval** for the same reason, and the app says so.
 - **Rest stops** and hours-of-service rules are not part of the ETA.
 - **Cache:** routes for 24 hours, weather for 30 minutes per 0.1° cell. It lives in memory; several processes would need Redis.
