@@ -46,8 +46,10 @@ class RoutingProvider(Protocol):
 
 
 class WeatherProvider(Protocol):
+    name: str  # shown to the user
     batch_size: int  # most points it accepts per request
-    points_per_minute: int  # its rate limit
+    max_parallel_requests: int
+    points_per_minute: int | None  # its rate limit, if it has published one
 
     def fetch_hours(self, points: list[Point], start: date, end: date) -> list[Hours]:
         """Every hour from `start` to `end` (UTC days, inclusive), per point.

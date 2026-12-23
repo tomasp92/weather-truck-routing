@@ -5,6 +5,7 @@ here. Nothing outside this package knows a provider's URLs or formats.
 """
 
 from .base import PlaceProvider, RoutingProvider, WeatherProvider
+from .national_weather_service import NationalWeatherService
 from .open_meteo_places import OpenMeteoPlaces
 from .open_meteo_weather import OpenMeteoWeather
 from .osrm import Osrm
@@ -13,5 +14,6 @@ from .valhalla import Valhalla
 # In order of preference: the next one is used when the previous one falls short.
 # Valhalla goes first because it has a truck profile. OSRM only knows cars.
 ROUTING_PROVIDERS: tuple[RoutingProvider, ...] = (Valhalla(), Osrm())
-WEATHER_PROVIDER: WeatherProvider = OpenMeteoWeather()
+# Open-Meteo goes first because its rain and snow are hourly, and reach further.
+WEATHER_PROVIDERS: tuple[WeatherProvider, ...] = (OpenMeteoWeather(), NationalWeatherService())
 PLACE_PROVIDER: PlaceProvider = OpenMeteoPlaces()

@@ -4,7 +4,7 @@ Compares three routes for a truck by the weather it will meet on each one, at th
 
 - **Back end:** Django 5.2 + Django REST Framework
 - **Front end:** React + TypeScript (Vite), Material UI, Leaflet
-- **External services:** all free and without API keys (Valhalla, OSRM, Open-Meteo, OpenStreetMap)
+- **External services:** all free and without API keys (Valhalla, OSRM, Open-Meteo, US National Weather Service, OpenStreetMap)
 
 ## Run it
 
@@ -82,6 +82,7 @@ frontend/src/
 - **The heatmap sends all 49 hours at once** (about 20 KB). The slider then needs no requests, and only the cells that change are redrawn, on a canvas.
 - **The heatmap grid gets coarser on long trips**, to stay within 150 cells. Open-Meteo's free plan allows 600 locations per minute.
 - **The weather quota is counted in points**, not requests: a long trip uses most of a minute's 600. When it runs out, the API answers 503 and says how many seconds to wait.
+- **The US National Weather Service is the backup** when Open-Meteo fails or its quota runs out. On a shared host this can be often, because the quota is per IP address. Its rain and snow come as totals of about six hours, which are split evenly, so short bursts look milder. They reach three to seven days ahead, depending on the area; a trip beyond that gets an error, never a guess.
 - **Very long trips widen the checkpoint interval** for the same reason, and the app says so.
 - **Rest stops** and hours-of-service rules are not part of the ETA.
 - **Cache:** routes for 24 hours (5 minutes if a routing service failed), weather for 30 minutes per 0.1° cell. It lives in memory; several processes would need Redis.

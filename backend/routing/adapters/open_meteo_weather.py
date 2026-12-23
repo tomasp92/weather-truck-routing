@@ -13,7 +13,9 @@ VARIABLES = ("wind_speed_10m", "wind_gusts_10m", "rain", "showers", "snowfall")
 
 
 class OpenMeteoWeather:
+    name = "Open-Meteo"
     batch_size = 100
+    max_parallel_requests = 3
     points_per_minute = 600  # free plan
 
     def fetch_hours(self, points: list[Point], start: date, end: date) -> list[Hours]:

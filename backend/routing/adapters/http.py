@@ -7,6 +7,7 @@ from threading import Lock
 from urllib.parse import urlsplit
 
 import requests
+from requests.adapters import HTTPAdapter
 
 from routing.exceptions import UpstreamError
 
@@ -19,6 +20,8 @@ RETRY_STATUSES = {429, 500, 502, 503, 504}
 # Threads share it, so it holds no state of its own, such as cookies.
 session = requests.Session()
 session.headers.update(HEADERS)
+# As many open connections as the provider with the most parallel requests needs.
+session.mount("https://", HTTPAdapter(pool_maxsize=16))
 session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
 
 _turn_lock = Lock()
