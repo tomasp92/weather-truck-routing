@@ -1,6 +1,7 @@
-import { memo, useEffect } from 'react'
-import { CircleMarker, Polyline, Popup, Tooltip, useMap } from 'react-leaflet'
+import { memo } from 'react'
+import { CircleMarker, Polyline, Popup, Tooltip } from 'react-leaflet'
 import { formatTime } from '../format'
+import { useFitRoutes } from '../hooks/useFitRoutes'
 import { RISKS } from '../risk'
 import type { Checkpoint, Plan, TruckRoute } from '../types'
 
@@ -12,14 +13,7 @@ interface Props {
 
 /** The routes and their checkpoints. Memoized: the slider must not redraw them. */
 export const RouteLayers = memo(function RouteLayers({ plan, selectedId, onSelect }: Props) {
-  const map = useMap()
-
-  useEffect(() => {
-    map.fitBounds(
-      plan.routes.flatMap((route) => route.geometry),
-      { padding: [30, 30] },
-    )
-  }, [map, plan])
+  useFitRoutes(plan)
 
   // The selected route goes last, so it is drawn on top.
   const ordered = [...plan.routes].sort(
