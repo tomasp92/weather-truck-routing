@@ -1,0 +1,35 @@
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  font: inherit;
+  /* Keeps the page's own menus above the map's controls. */
+  z-index: 0;
+}
+
+/* A muted base map lets the risk colors stand out. */
+.leaflet-tile-pane {
+  filter: grayscale(0.85) brightness(1.04);
+}
+
+/* Blurring the grid turns it into a smooth surface at no scripting cost. */
+.leaflet-heatmap-pane {
+  filter: blur(9px);
+  pointer-events: none;
+}
+
+.route-label {
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-weight: 700;
+  color: #51606e;
+}
+
+.route-label.selected {
+  background: #17324d;
+  color: #fff;
+}
+
+.route-label::before {
+  display: none;
+}

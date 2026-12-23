@@ -1,0 +1,54 @@
+from django.shortcuts import get_object_or_404
+from rest_framework import serializers, status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+from .models import RoutePlan
+from .serializers import PlanRequestSerializer
+from .services.geocoding_client import search_places
+from .services.heatmap import build_heatmap
+from .services.planner import build_plan
+
+
+@api_view(["GET"])
+def geocode(request):
+    query = request.query_params.get("q", "").strip()[:100]
+    return Response(search_places(query) if len(query) >= 2 else [])
+
+
+@api_view(["POST"])
+def plan(request):
+    serializer = PlanRequestSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    origin, destination = data["origin"], data["destination"]
+
+    result = build_plan(
+        (origin["lat"], origin["lon"]),
+        (destination["lat"], destination["lon"]),
+        data["departure"],
+        data["load_lb"],
+        data["interval_miles"],
+    )
+    saved = RoutePlan.objects.create(
+        origin=origin,
+        destination=destination,
+        departure=data["departure"],
+        load_lb=data["load_lb"],
+        result=result,
+    )
+    body = {"id": str(saved.id), "origin": origin, "destination": destination, **result}
+    return Response(body, status=status.HTTP_201_CREATED)
+
+
+class HeatmapQuery(serializers.Serializer):
+    plan_id = serializers.UUIDField()
+
+
+@api_view(["GET"])
+def heatmap(request):
+    query = HeatmapQuery(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    saved = get_object_or_404(RoutePlan, id=query.validated_data["plan_id"])
+    routes = [route["geometry"] for route in saved.result["routes"]]
+    return Response(build_heatmap(routes, saved.departure, saved.load_lb))

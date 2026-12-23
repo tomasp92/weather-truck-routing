@@ -1,0 +1,12 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.sqlite3
+.env
+backend/staticfiles/
+# Private working notes
+docs/PLAN.md
+PROGRESS.md
+DECISIONS.md
