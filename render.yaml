@@ -1,0 +1,11 @@
+# Render Blueprint: one free web service, built from the Dockerfile.
+services:
+  - type: web
+    name: weather-truck-routing
+    runtime: docker
+    plan: free
+    # Render sends traffic only while this page answers.
+    healthCheckPath: /
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
