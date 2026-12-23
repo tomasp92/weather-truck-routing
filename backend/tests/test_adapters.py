@@ -108,7 +108,9 @@ def valhalla_trip(seconds):
 
 
 def test_valhalla_routes(answer):
-    calls = answer(200, {"trip": valhalla_trip(3600), "alternates": [{"trip": valhalla_trip(4000)}]})
+    calls = answer(
+        200, {"trip": valhalla_trip(3600), "alternates": [{"trip": valhalla_trip(4000)}]}
+    )
     routes = Valhalla().fetch_routes([A, B], 2)
     assert [r.duration_s for r in routes] == [7200, 8000]
     assert routes[0].miles == pytest.approx(105)

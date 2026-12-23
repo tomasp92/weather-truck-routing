@@ -1,0 +1,10 @@
+line-length = 100
+target-version = "py311"
+extend-exclude = ["migrations"]
+
+[lint]
+# Pyflakes, pycodestyle, import order, naming, likely bugs, modern syntax,
+# simplifications and unused "noqa" comments.
+select = ["F", "E", "W", "I", "N", "B", "UP", "SIM", "RUF100"]
+# zip() pairs each item with the next one in many places, where lengths differ.
+ignore = ["B905"]

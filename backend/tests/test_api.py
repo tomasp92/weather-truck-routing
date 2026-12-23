@@ -36,7 +36,9 @@ def upstream(monkeypatch):
     def weather(point, when):
         return Weather(wind_mph=50 if abs(point[0] - 40) < 0.2 else 5, rain_in_h=0, snow_in_h=0)
 
-    fake = lambda *args: FakeForecast(weather)  # noqa: E731
+    def fake(*args):
+        return FakeForecast(weather)
+
     monkeypatch.setattr(planner, "get_routes", lambda *args: ROUTES)
     monkeypatch.setattr(planner, "get_forecast", fake)
     monkeypatch.setattr("routing.services.heatmap.get_forecast", fake)
@@ -57,8 +59,8 @@ def payload(**changes):
     } | changes
 
 
-def post(body):
-    return APIClient().post("/api/routes/plan/", body, format="json")
+def post(body, **extra):
+    return APIClient().post("/api/routes/plan/", body, format="json", **extra)
 
 
 def test_plan(upstream):
@@ -77,7 +79,7 @@ def test_plan(upstream):
 def test_etas_start_at_the_local_departure(upstream):
     body = payload()
     data = post(body).json()
-    parse = lambda value: timezone.datetime.fromisoformat(value)  # noqa: E731
+    parse = timezone.datetime.fromisoformat
     start = parse(data["routes"][0]["checkpoints"][0]["eta"])
     assert start.astimezone(CHICAGO_TZ).strftime("%Y-%m-%dT%H:%M") == body["departure"]
     assert parse(data["routes"][0]["arrival"]) - start == timedelta(hours=5)
@@ -136,11 +138,8 @@ def test_too_many_plans_from_one_address(upstream):
     assert "throttled" in response.json()["detail"]
 
     # A made-up header does not get around the limit. Another address is free.
-    send = lambda **extra: APIClient().post(  # noqa: E731
-        "/api/routes/plan/", payload(), format="json", **extra
-    )
-    assert send(HTTP_X_FORWARDED_FOR="1.2.3.4").status_code == 429
-    assert send(REMOTE_ADDR="5.6.7.8").status_code == 201
+    assert post(payload(), HTTP_X_FORWARDED_FOR="1.2.3.4").status_code == 429
+    assert post(payload(), REMOTE_ADDR="5.6.7.8").status_code == 201
 
 
 def test_weather_quota_says_when_to_come_back(upstream, monkeypatch):

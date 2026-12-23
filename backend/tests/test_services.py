@@ -156,9 +156,10 @@ def test_weather_is_batched_and_cached(weather):
 def test_weather_quota(weather, monkeypatch):
     clock = [1000.0]
     monkeypatch.setattr("routing.services.quota.time.time", lambda: clock[0])
-    ask = lambda lat, count: get_forecast(  # noqa: E731
-        [(lat, -100 + i / 10) for i in range(count)], NOON, NOON
-    )
+
+    def ask(lat, count):
+        get_forecast([(lat, -100 + i / 10) for i in range(count)], NOON, NOON)
+
     ask(30, 400)
     clock[0] += 20
     ask(31, 150)

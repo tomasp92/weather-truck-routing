@@ -35,9 +35,7 @@ class Route:
         return interpolate(mile, self.time_miles, self.time_seconds)
 
 
-def build_route(
-    points: list[Point], segments: list[tuple[float, float]], provider: str
-) -> Route:
+def build_route(points: list[Point], segments: list[tuple[float, float]], provider: str) -> Route:
     """`segments` are the (miles, seconds) of each stretch, in driving order."""
     time_miles, time_seconds = [0.0], [0.0]
     for miles, seconds in segments:

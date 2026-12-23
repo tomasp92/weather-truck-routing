@@ -49,7 +49,11 @@ def build_plan(
     for route in routes:
         stops.append(
             [
-                (mile, route.position_at(mile), departure + timedelta(seconds=route.seconds_at(mile)))
+                (
+                    mile,
+                    route.position_at(mile),
+                    departure + timedelta(seconds=route.seconds_at(mile)),
+                )
                 for mile in checkpoint_miles(route.miles, used_interval)
             ]
         )
@@ -116,9 +120,7 @@ def _route(number: int, route: Route, summary: RouteSummary, checkpoints: list[d
         "miles": round(route.miles, 1),
         "duration_s": round(route.duration_s),
         "arrival": checkpoints[-1]["eta"],
-        "geometry": [
-            [round(lat, 4), round(lon, 4)] for lat, lon in simplify(route.points, 0.004)
-        ],
+        "geometry": [[round(lat, 4), round(lon, 4)] for lat, lon in simplify(route.points, 0.004)],
         "miles_by_risk": {level.name: miles for level, miles in summary.miles_by_risk.items()},
         "average_risk": summary.average_risk,
         "max_risk": int(summary.max_risk),

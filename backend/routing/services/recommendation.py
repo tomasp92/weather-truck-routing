@@ -59,8 +59,7 @@ def recommend(summaries: list[RouteSummary]) -> tuple[str | None, str]:
     viable = [s for s in summaries if s.viable]
     if not viable:
         return None, (
-            "Every route crosses No Travel conditions. "
-            "Delay the departure or change the load."
+            "Every route crosses No Travel conditions. Delay the departure or change the load."
         )
 
     ranked = sorted(viable, key=lambda s: tuple(value(s) for _, value in CRITERIA))
