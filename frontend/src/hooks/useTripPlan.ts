@@ -12,22 +12,35 @@ export function useTripPlan(onPlanned: (plan: Plan) => void) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const startRequest = useLatestRequest()
 
-  async function submitTrip(trip: TripRequest) {
-    const signal = startRequest()
+  function startLoading() {
     setLoading(true)
     setError('')
     setFieldErrors({})
+  }
+
+  function showPlan(result: Plan) {
+    setPlan(result)
+    setSelectedId(result.recommendation.route_id ?? result.routes[0].id)
+    setLoading(false)
+  }
+
+  function showError(reason: unknown) {
+    const known = reason instanceof ApiError
+    setError(known ? reason.message : 'Something went wrong.')
+    setFieldErrors(known ? reason.fields : {})
+    setLoading(false)
+  }
+
+  async function submitTrip(trip: TripRequest) {
+    const signal = startRequest()
+    startLoading()
     try {
       const result = await createPlan(trip, signal)
-      setPlan(result)
-      setSelectedId(result.recommendation.route_id ?? result.routes[0].id)
+      showPlan(result)
       onPlanned(result)
     } catch (reason) {
-      if (signal.aborted) return
-      setError(reason instanceof ApiError ? reason.message : 'Something went wrong.')
-      if (reason instanceof ApiError) setFieldErrors(reason.fields)
+      if (!signal.aborted) showError(reason)
     }
-    setLoading(false)
   }
 
   return { plan, selectedId, loading, error, fieldErrors, setSelectedId, submitTrip }

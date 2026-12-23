@@ -11,10 +11,14 @@ export function useHeatmap() {
   const [hour, setHour] = useState(0)
   const startRequest = useLatestRequest()
 
-  async function loadHeatmap(planId: string) {
-    const signal = startRequest()
+  function clearHeatmap() {
     setHeatmap(null)
     setFailed(false)
+  }
+
+  async function loadHeatmap(planId: string) {
+    const signal = startRequest()
+    clearHeatmap()
     try {
       setHeatmap(await getHeatmap(planId, signal))
     } catch {
@@ -22,7 +26,13 @@ export function useHeatmap() {
     }
   }
 
+  /** For a new plan: back to the departure time. A retry keeps the chosen hour. */
+  function startHeatmap(planId: string) {
+    setHour(0)
+    void loadHeatmap(planId)
+  }
+
   const status: 'loading' | 'ready' | 'failed' = failed ? 'failed' : heatmap ? 'ready' : 'loading'
 
-  return { heatmap, status, visible, hour, setVisible, setHour, loadHeatmap }
+  return { heatmap, status, visible, hour, setVisible, setHour, startHeatmap, loadHeatmap }
 }

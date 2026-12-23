@@ -30,6 +30,11 @@ export function useTripForm() {
     if (place && !departureEdited) setDeparture(toLocalInput(nextFullHour(), place.timezone))
   }
 
+  function changeDeparture(value: string) {
+    setDeparture(value)
+    setDepartureEdited(true)
+  }
+
   /** The request for the API, or null while a place is missing. */
   function buildTrip(): TripRequest | null {
     if (!origin || !destination) return null
@@ -49,9 +54,8 @@ export function useTripForm() {
     load,
     intervalMiles,
     changeOrigin,
+    changeDeparture,
     setDestination,
-    setDeparture,
-    setDepartureEdited,
     setLoad,
     setIntervalMiles,
     buildTrip,

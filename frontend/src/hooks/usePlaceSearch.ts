@@ -16,11 +16,16 @@ export function usePlaceSearch(selected: Place | null) {
   useEffect(() => {
     if (!shouldSearch) return
     const controller = new AbortController()
+
+    function showOptions(places: Place[]) {
+      setOptions(places)
+      setStatus('idle')
+    }
+
     const timer = setTimeout(async () => {
       setStatus('loading')
       try {
-        setOptions(await searchPlaces(text, controller.signal))
-        setStatus('idle')
+        showOptions(await searchPlaces(text, controller.signal))
       } catch {
         if (!controller.signal.aborted) setStatus('failed')
       }

@@ -26,9 +26,8 @@ export function TripForm({ loading, errors, onSubmit }: Props) {
     load,
     intervalMiles,
     changeOrigin,
+    changeDeparture,
     setDestination,
-    setDeparture,
-    setDepartureEdited,
     setLoad,
     setIntervalMiles,
     buildTrip,
@@ -66,10 +65,7 @@ export function TripForm({ loading, errors, onSubmit }: Props) {
         label="Departure (origin's local time)"
         type="datetime-local"
         value={departure}
-        onChange={(event) => {
-          setDeparture(event.target.value)
-          setDepartureEdited(true)
-        }}
+        onChange={(event) => changeDeparture(event.target.value)}
         error={!!errors.departure}
         helperText={errors.departure}
         slotProps={{ inputLabel: { shrink: true } }}

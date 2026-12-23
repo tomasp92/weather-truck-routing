@@ -17,13 +17,11 @@ import type { Plan } from './types'
 const US_CENTER: [number, number] = [39.5, -96]
 
 export default function App() {
-  const { heatmap, status, visible, hour, setVisible, setHour, loadHeatmap } = useHeatmap()
+  const { heatmap, status, visible, hour, setVisible, setHour, startHeatmap, loadHeatmap } =
+    useHeatmap()
+  // The heatmap loads after the plan, because the routes are useful without it.
   const { plan, selectedId, loading, error, fieldErrors, setSelectedId, submitTrip } = useTripPlan(
-    (newPlan) => {
-      setHour(0)
-      // Not awaited: the routes are useful before the heatmap arrives.
-      void loadHeatmap(newPlan.id)
-    },
+    (newPlan) => startHeatmap(newPlan.id),
   )
 
   const selected = plan?.routes.find((route) => route.id === selectedId)

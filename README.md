@@ -49,7 +49,7 @@ backend/routing/
     geocoding_client.py       place search
     planner.py, heatmap.py    put the pieces together
 frontend/src/
-  App.tsx                     state and layout
+  App.tsx                     layout
   hooks/                      state and requests, one custom hook per concern
   components/                 form, map layers, route cards, slider
 ```
