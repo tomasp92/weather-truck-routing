@@ -75,7 +75,7 @@ frontend/src/
 - **Average risk** is weighted by miles, from 0 (Low) to 4 (No Travel).
 - **No Travel.** One such checkpoint makes the route not viable. It is still shown. If no route is viable, nothing is recommended.
 - **Departure** is in the origin's local time, up to 10 days ahead, so that the forecast covers the trip and the slider.
-- **Places** are limited to the US.
+- **Places** are limited to the US. When Open-Meteo finds nothing, as with a typo or a state ("denvr", "denver colo"), similar names are searched in a list of cities with more than 1,000 people, from [GeoNames](https://www.geonames.org) (CC BY 4.0).
 
 ## Trade-offs and limits
 

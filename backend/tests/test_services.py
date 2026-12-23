@@ -1,9 +1,11 @@
 from datetime import UTC, datetime, timedelta
+from unittest.mock import Mock
 
 import pytest
 
 from routing import adapters
 from routing.adapters.base import HourlyWeather
+from routing.adapters.similar_us_cities import SimilarUsCities
 from routing.exceptions import NoRouteFound, UpstreamError, WeatherBusy
 from routing.services import route_finder
 from routing.services.forecast import get_forecast
@@ -291,7 +293,22 @@ def test_places_are_cached(monkeypatch):
             self.queries.append(query)
             return []
 
-    monkeypatch.setattr(adapters, "PLACE_PROVIDER", FakePlaces())
+    monkeypatch.setattr(adapters, "PLACE_PROVIDERS", (FakePlaces(),))
     search_places("New  York")
     search_places("new york")
     assert FakePlaces.queries == ["new york"]
+
+
+@pytest.mark.parametrize("first_answer", [[], UpstreamError()])
+def test_similar_cities_answer_when_the_first_search_has_nothing(monkeypatch, first_answer):
+    first = Mock(search=Mock(side_effect=[first_answer]))
+    monkeypatch.setattr(adapters, "PLACE_PROVIDERS", (first, SimilarUsCities()))
+    assert search_places("denver colo")[0]["label"] == "Denver, Colorado"
+
+
+def test_a_failed_search_is_not_reported_as_no_places(monkeypatch):
+    first = Mock(search=Mock(side_effect=UpstreamError()))
+    monkeypatch.setattr(adapters, "PLACE_PROVIDERS", (first, SimilarUsCities()))
+    for _ in range(2):  # and it is not cached
+        with pytest.raises(UpstreamError):
+            search_places("xqzwk")

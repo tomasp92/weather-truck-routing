@@ -9,6 +9,7 @@ from .national_weather_service import NationalWeatherService
 from .open_meteo_places import OpenMeteoPlaces
 from .open_meteo_weather import OpenMeteoWeather
 from .osrm import Osrm
+from .similar_us_cities import SimilarUsCities
 from .valhalla import Valhalla
 
 # In order of preference: the next one is used when the previous one falls short.
@@ -16,4 +17,5 @@ from .valhalla import Valhalla
 ROUTING_PROVIDERS: tuple[RoutingProvider, ...] = (Valhalla(), Osrm())
 # Open-Meteo goes first because its rain and snow are hourly, and reach further.
 WEATHER_PROVIDERS: tuple[WeatherProvider, ...] = (OpenMeteoWeather(), NationalWeatherService())
-PLACE_PROVIDER: PlaceProvider = OpenMeteoPlaces()
+# The second one is for typos and states, which the first one does not understand.
+PLACE_PROVIDERS: tuple[PlaceProvider, ...] = (OpenMeteoPlaces(), SimilarUsCities())
