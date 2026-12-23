@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { CodeLoadError } from '../codeLoadError'
+import { CodeLoadError } from '../../codeLoadError'
 import type { MapPanelProps } from './MapPanel'
-import { MapPlaceholder } from './MapPlaceholder'
+import { MapPlaceholder } from '../MapPlaceholder'
 
 const MapPanel = lazy(async () => {
   try {
