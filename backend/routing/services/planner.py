@@ -119,6 +119,7 @@ def build_plan(
         "interval_miles": interval,
         "requested_interval_miles": requested_interval,
         "provider": routes[0].provider,
+        "weather_provider": forecast.provider_name,
         "routes": [
             _route_payload(f"Route {number}", route, summary, checkpoints)
             for number, (route, summary, checkpoints) in enumerate(

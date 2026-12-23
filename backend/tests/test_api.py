@@ -26,6 +26,8 @@ ROUTES = [make_route(40.0, 5), make_route(41.0, 6), make_route(39.0, 7)]
 
 
 class FakeForecast:
+    provider_name = "fake weather"
+
     def __init__(self, weather_at):
         self.at = weather_at
 
@@ -69,6 +71,7 @@ def test_plan(upstream):
     data = response.json()
     assert response.status_code == 201
     assert len(data["routes"]) == 3
+    assert data["weather_provider"] == "fake weather"
 
     direct = data["routes"][0]
     assert [c["mile"] for c in direct["checkpoints"]] == [0, 50, 100, 150, 200, 250, 300]
