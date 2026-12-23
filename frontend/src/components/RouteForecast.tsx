@@ -16,6 +16,7 @@ export function RouteForecast({ plan, route }: RouteForecastProps) {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         Times are local to {plan.origin.label}. Travel times by {plan.provider}, without rest stops.
+        Weather by {plan.weather_provider}.
       </Typography>
       <CheckpointTable route={route} timeZone={plan.origin.timezone} />
     </Box>
