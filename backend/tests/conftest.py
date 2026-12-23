@@ -1,6 +1,7 @@
 import pytest
-import requests
 from django.core.cache import cache
+
+from routing.adapters.http import session
 
 
 @pytest.fixture(autouse=True)
@@ -10,6 +11,6 @@ def isolated(monkeypatch):
     def blocked(*args, **kwargs):
         raise AssertionError(f"Unexpected network call: {args}")
 
-    monkeypatch.setattr(requests, "request", blocked)
+    monkeypatch.setattr(session, "request", blocked)
     monkeypatch.setattr("routing.adapters.http.time.sleep", lambda _: None)
     cache.clear()
