@@ -2,6 +2,7 @@ import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import type { ReactNode } from 'react'
 import { ErrorBoundary as Boundary, type FallbackProps } from 'react-error-boundary'
+import { CodeLoadError } from '../codeLoadError'
 
 interface ErrorBoundaryProps {
   /** When it changes, the content is tried again. */
@@ -18,7 +19,21 @@ export function ErrorBoundary({ resetKey, children }: ErrorBoundaryProps) {
   )
 }
 
-function ErrorMessage({ resetErrorBoundary }: FallbackProps) {
+function ErrorMessage({ error, resetErrorBoundary }: FallbackProps) {
+  if (error instanceof CodeLoadError) {
+    return (
+      <Alert
+        severity="error"
+        action={
+          <Button color="inherit" size="small" onClick={() => window.location.reload()}>
+            Reload the page
+          </Button>
+        }
+      >
+        {error.message}
+      </Alert>
+    )
+  }
   return (
     <Alert
       severity="error"
