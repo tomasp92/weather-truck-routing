@@ -49,6 +49,7 @@ backend/routing/
     recommendation.py         route summary and ranking (pure)
     route.py, route_finder.py a route, and the search for three different ones
     forecast.py, places.py    weather and place search, cached
+    quota.py                  keeps the app inside the weather provider's limit
     planner.py, heatmap.py    put the pieces together
 frontend/src/
   App.tsx                     the trip plan and the main panels
