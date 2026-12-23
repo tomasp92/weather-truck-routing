@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 
 ROUTE_COUNT = 3
 CACHE_SECONDS = 24 * 3600
+# After a failure the routes may be fewer, or by car. Soon there may be better ones.
+CACHE_SECONDS_AFTER_FAILURE = 5 * 60
 
 # Used when the provider returns fewer than three routes: ask again through a
 # point beside the direct line, at these fractions of the trip's length.
@@ -42,15 +44,18 @@ def is_different(route: Route, other: Route) -> bool:
     return away / (samples + 1) >= MIN_DIFFERENT_SHARE
 
 
-def _three_routes(provider: RoutingProvider, origin: Point, destination: Point) -> list[Route]:
-    """Up to three different routes from one provider.
+def _three_routes(
+    provider: RoutingProvider, origin: Point, destination: Point
+) -> tuple[list[Route], bool]:
+    """Up to three different routes from one provider, and whether a detour failed.
 
     Raises UpstreamError only if there is no route to show: a detour that fails
     must not throw away the routes already found.
     """
     routes = provider.fetch_routes([origin, destination], ROUTE_COUNT - 1)[:ROUTE_COUNT]
     if not routes:
-        return []
+        return [], False
+    detour_failed = False
     for ratio in DETOUR_RATIOS:
         if len(routes) == ROUTE_COUNT:
             break
@@ -59,13 +64,14 @@ def _three_routes(provider: RoutingProvider, origin: Point, destination: Point) 
             candidates = provider.fetch_routes([origin, via, destination], 0)
         except UpstreamError:
             logger.warning("%s failed on a detour, keeping %s routes", provider.name, len(routes))
+            detour_failed = True
             break
         for candidate in candidates:
             if candidate.duration_s <= routes[0].duration_s * MAX_DETOUR_FACTOR and all(
                 is_different(candidate, route) for route in routes
             ):
                 routes.append(candidate)
-    return routes
+    return routes, detour_failed
 
 
 def get_routes(origin: Point, destination: Point) -> list[Route]:
@@ -77,16 +83,18 @@ def get_routes(origin: Point, destination: Point) -> list[Route]:
 
     best: list[Route] = []
     failure: UpstreamError | None = None
+    any_failure = False
     trip_miles = haversine(origin, destination)
     for provider in adapters.ROUTING_PROVIDERS:
         if provider.max_miles is not None and trip_miles > provider.max_miles:
             continue
         try:
-            routes = _three_routes(provider, origin, destination)
+            routes, detour_failed = _three_routes(provider, origin, destination)
         except UpstreamError as error:
             logger.warning("%s is down, trying the next provider", provider.name)
-            failure = error
+            failure, any_failure = error, True
             continue
+        any_failure = any_failure or detour_failed
         if len(routes) > len(best):
             best = routes
         if len(best) == ROUTE_COUNT:
@@ -95,5 +103,5 @@ def get_routes(origin: Point, destination: Point) -> list[Route]:
         raise failure or NoRouteFound()
 
     best.sort(key=lambda route: route.duration_s)
-    cache.set(key, best, CACHE_SECONDS)
+    cache.set(key, best, CACHE_SECONDS_AFTER_FAILURE if any_failure else CACHE_SECONDS)
     return best

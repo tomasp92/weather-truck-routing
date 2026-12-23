@@ -5,6 +5,7 @@ import pytest
 from routing import adapters
 from routing.adapters.base import HourlyWeather
 from routing.exceptions import NoRouteFound, UpstreamError, WeatherBusy
+from routing.services import route_finder
 from routing.services.forecast import get_forecast
 from routing.services.places import search_places
 from routing.services.route import build_route
@@ -86,6 +87,29 @@ def test_a_failed_detour_keeps_the_routes_already_found(use_routing):
 
     use_routing(FakeRouting(fetch))
     assert len(get_routes(ORIGIN, DESTINATION)) == 1
+
+
+def test_routes_found_after_a_failure_are_cached_for_less_time(use_routing, monkeypatch):
+    def fail(*args):
+        raise UpstreamError()
+
+    def fail_on_detours(stops, alternatives):
+        return fail() if len(stops) > 2 else [straight()]
+
+    cached_for = []
+    monkeypatch.setattr(
+        route_finder.cache, "set", lambda key, routes, seconds: cached_for.append(seconds)
+    )
+    three_routes = FakeRouting(lambda *args: [straight(0), straight(0.5), straight(-0.5)])
+
+    for providers in (
+        [three_routes],
+        [FakeRouting(fail), three_routes],
+        [FakeRouting(fail_on_detours)],
+    ):
+        use_routing(*providers)
+        get_routes(ORIGIN, DESTINATION)
+    assert cached_for == [24 * 3600, 300, 300]
 
 
 def test_long_trips_skip_providers_that_reject_them(use_routing):

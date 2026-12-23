@@ -83,7 +83,7 @@ frontend/src/
 - **The weather quota is counted in points**, not requests: a long trip uses most of a minute's 600. When it runs out, the API answers 503 and says how many seconds to wait.
 - **Very long trips widen the checkpoint interval** for the same reason, and the app says so.
 - **Rest stops** and hours-of-service rules are not part of the ETA.
-- **Cache:** routes for 24 hours, weather for 30 minutes per 0.1° cell. It lives in memory; several processes would need Redis.
+- **Cache:** routes for 24 hours (5 minutes if a routing service failed), weather for 30 minutes per 0.1° cell. It lives in memory; several processes would need Redis.
 - **The public routing and map servers** are fine for a demo. Production would need its own instances or a paid plan.
 
 ## Deploy
