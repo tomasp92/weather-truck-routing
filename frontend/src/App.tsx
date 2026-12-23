@@ -2,9 +2,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { MapContainer, TileLayer } from 'react-leaflet'
-import { ApiError, createPlan, getHeatmap, type FieldErrors } from './api'
 import { CheckpointTable } from './components/CheckpointTable'
 import { ForecastSlider } from './components/ForecastSlider'
 import { HeatmapLayer } from './components/HeatmapLayer'
@@ -12,62 +10,21 @@ import { Legend } from './components/Legend'
 import { RouteCard } from './components/RouteCard'
 import { RouteLayers } from './components/RouteLayers'
 import { TripForm } from './components/TripForm'
-import type { Heatmap, Plan, TripRequest } from './types'
+import { useHeatmap } from './hooks/useHeatmap'
+import { useTripPlan } from './hooks/useTripPlan'
+import type { Plan } from './types'
 
 const US_CENTER: [number, number] = [39.5, -96]
 
 export default function App() {
-  const [plan, setPlan] = useState<Plan | null>(null)
-  const [selectedId, setSelectedId] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-
-  const [heatmap, setHeatmap] = useState<Heatmap | null>(null)
-  const [heatmapFailed, setHeatmapFailed] = useState(false)
-  const [heatmapVisible, setHeatmapVisible] = useState(true)
-  const [hour, setHour] = useState(0)
-
-  const pending = useRef<AbortController>(null)
-
-  const loadHeatmap = useCallback(async (planId: string, signal: AbortSignal) => {
-    setHeatmap(null)
-    setHeatmapFailed(false)
-    try {
-      setHeatmap(await getHeatmap(planId, signal))
-    } catch {
-      if (!signal.aborted) setHeatmapFailed(true)
-    }
-  }, [])
-
-  /** Aborts whatever is still loading for the previous trip. */
-  function startRequest() {
-    pending.current?.abort()
-    pending.current = new AbortController()
-    return pending.current.signal
-  }
-
-  useEffect(() => () => pending.current?.abort(), [])
-
-  async function submit(trip: TripRequest) {
-    const signal = startRequest()
-    setLoading(true)
-    setError('')
-    setFieldErrors({})
-    try {
-      const result = await createPlan(trip, signal)
-      setPlan(result)
-      setSelectedId(result.recommendation.route_id ?? result.routes[0].id)
+  const { heatmap, status, visible, hour, setVisible, setHour, loadHeatmap } = useHeatmap()
+  const { plan, selectedId, loading, error, fieldErrors, setSelectedId, submitTrip } = useTripPlan(
+    (newPlan) => {
       setHour(0)
       // Not awaited: the routes are useful before the heatmap arrives.
-      void loadHeatmap(result.id, signal)
-    } catch (reason) {
-      if (signal.aborted) return
-      setError(reason instanceof ApiError ? reason.message : 'Something went wrong.')
-      if (reason instanceof ApiError) setFieldErrors(reason.fields)
-    }
-    setLoading(false)
-  }
+      void loadHeatmap(newPlan.id)
+    },
+  )
 
   const selected = plan?.routes.find((route) => route.id === selectedId)
   const timeZone = plan?.origin.timezone ?? 'UTC'
@@ -87,7 +44,7 @@ export default function App() {
         <Typography variant="h1" sx={{ mb: 1.5 }}>
           Weather-aware truck routing
         </Typography>
-        <TripForm loading={loading} errors={fieldErrors} onSubmit={submit} />
+        <TripForm loading={loading} errors={fieldErrors} onSubmit={submitTrip} />
         {error && (
           <Alert severity="error" sx={{ mt: 1.5 }}>
             {error}
@@ -115,7 +72,7 @@ export default function App() {
                 url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               />
-              {heatmap && heatmapVisible && <HeatmapLayer heatmap={heatmap} hour={hour} />}
+              {heatmap && visible && <HeatmapLayer heatmap={heatmap} hour={hour} />}
               {plan && <RouteLayers plan={plan} selectedId={selectedId} onSelect={setSelectedId} />}
             </MapContainer>
           </Box>
@@ -127,11 +84,11 @@ export default function App() {
                   departure={plan.departure}
                   timeZone={timeZone}
                   hour={hour}
-                  visible={heatmapVisible}
-                  status={heatmapFailed ? 'failed' : heatmap ? 'ready' : 'loading'}
+                  visible={visible}
+                  status={status}
                   onHourChange={setHour}
-                  onVisibleChange={setHeatmapVisible}
-                  onRetry={() => loadHeatmap(plan.id, startRequest())}
+                  onVisibleChange={setVisible}
+                  onRetry={() => loadHeatmap(plan.id)}
                 />
               </Box>
             )}

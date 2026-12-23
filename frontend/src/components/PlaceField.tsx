@@ -1,8 +1,7 @@
 import Autocomplete from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
-import { searchPlaces } from '../api'
+import { usePlaceSearch } from '../hooks/usePlaceSearch'
 import type { Place } from '../types'
 
 interface Props {
@@ -12,37 +11,12 @@ interface Props {
   onChange: (place: Place | null) => void
 }
 
-const SEARCH_DELAY_MS = 250
-
 export function PlaceField({ label, value, error, onChange }: Props) {
-  const [query, setQuery] = useState('')
-  const [options, setOptions] = useState<Place[]>([])
-  const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>('idle')
-
-  const text = query.trim()
-  const shouldSearch = text.length >= 2 && text !== value?.label
-
-  useEffect(() => {
-    if (!shouldSearch) return
-    const controller = new AbortController()
-    const timer = setTimeout(async () => {
-      setStatus('loading')
-      try {
-        setOptions(await searchPlaces(text, controller.signal))
-        setStatus('idle')
-      } catch {
-        if (!controller.signal.aborted) setStatus('failed')
-      }
-    }, SEARCH_DELAY_MS)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [text, shouldSearch])
+  const { options, status, shouldSearch, setQuery } = usePlaceSearch(value)
 
   return (
     <Autocomplete
-      options={shouldSearch ? options : []}
+      options={options}
       value={value}
       onChange={(_, place) => onChange(place)}
       onInputChange={(_, input) => setQuery(input)}
