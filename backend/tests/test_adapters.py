@@ -10,6 +10,7 @@ from routing.adapters.national_weather_service import NationalWeatherService
 from routing.adapters.open_meteo_places import OpenMeteoPlaces
 from routing.adapters.open_meteo_weather import OpenMeteoWeather
 from routing.adapters.osrm import Osrm
+from routing.adapters.similar_us_cities import SimilarUsCities
 from routing.adapters.valhalla import Valhalla
 from routing.exceptions import UpstreamError
 
@@ -268,3 +269,31 @@ def test_geocoding_keeps_only_populated_places(monkeypatch):
     ]
     monkeypatch.setattr(session, "request", lambda *a, **k: FakeResponse(200, {"results": results}))
     assert [p["label"] for p in OpenMeteoPlaces().search("chicago")] == ["Chicago, Illinois"]
+
+
+# --- Similar US cities ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "city"),
+    [
+        ("denver colo", "Denver, Colorado"),  # still typing the state
+        ("dallas, tx", "Dallas, Texas"),
+        ("denvr", "Denver, Colorado"),  # a missing letter
+        ("chicgo ill", "Chicago, Illinois"),
+        ("springfeild mo", "Springfield, Missouri"),  # two letters swapped
+        ("saint louis", "St. Louis, Missouri"),
+    ],
+)
+def test_similar_cities_forgive_typos_and_accept_the_state(text, city):
+    assert SimilarUsCities().search(text)[0]["label"] == city
+
+
+def test_similar_cities_have_what_a_trip_needs():
+    denver = SimilarUsCities().search("denver colorado")[0]
+    assert (denver["lat"], denver["lon"]) == (39.73915, -104.9847)
+    assert denver["timezone"] == "America/Denver"
+
+
+def test_nothing_is_similar_to_random_letters():
+    assert SimilarUsCities().search("xqzwk") == []
