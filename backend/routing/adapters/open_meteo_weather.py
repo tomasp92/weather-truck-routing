@@ -5,7 +5,7 @@ from datetime import date
 from routing.exceptions import UpstreamError
 from routing.services.geo import Point
 
-from .base import Hours, HourlyWeather
+from .base import HourlyWeather, Hours
 from .http import request_json
 
 URL = "https://api.open-meteo.com/v1/forecast"

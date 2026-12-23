@@ -43,20 +43,20 @@ class Assessment:
     load_rule: str | None = None
 
 
-def _level(value: float, bounds: tuple[float, ...]) -> Risk:
+def _risk_level_for(value: float, bounds: tuple[float, ...]) -> Risk:
     return Risk(bisect_right(bounds, value))
 
 
 def wind_risk(mph: float) -> Risk:
-    return Risk.NO_TRAVEL if mph >= WIND_NO_TRAVEL_MPH else _level(mph, WIND_MPH)
+    return Risk.NO_TRAVEL if mph >= WIND_NO_TRAVEL_MPH else _risk_level_for(mph, WIND_MPH)
 
 
 def rain_risk(in_h: float) -> Risk:
-    return Risk.NO_TRAVEL if in_h > RAIN_NO_TRAVEL_IN_H else _level(in_h, RAIN_IN_H)
+    return Risk.NO_TRAVEL if in_h > RAIN_NO_TRAVEL_IN_H else _risk_level_for(in_h, RAIN_IN_H)
 
 
 def snow_risk(in_h: float) -> Risk:
-    return Risk.NO_TRAVEL if in_h > SNOW_NO_TRAVEL_IN_H else _level(in_h, SNOW_IN_H)
+    return Risk.NO_TRAVEL if in_h > SNOW_NO_TRAVEL_IN_H else _risk_level_for(in_h, SNOW_IN_H)
 
 
 def assess(weather: Weather, load_lb: float) -> Assessment:

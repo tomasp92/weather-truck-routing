@@ -5,6 +5,7 @@ import pytest
 from routing import adapters
 from routing.adapters.base import HourlyWeather
 from routing.exceptions import NoRouteFound, UpstreamError, WeatherBusy
+from routing.services import route_finder
 from routing.services.forecast import get_forecast
 from routing.services.places import search_places
 from routing.services.route import build_route
@@ -76,6 +77,39 @@ def test_falls_back_to_the_next_provider(use_routing, caplog):
     use_routing(FakeRouting(broken), FakeRouting(lambda *a: routes))
     assert [r.duration_s / 3600 for r in get_routes(ORIGIN, DESTINATION)] == [5, 6, 7]
     assert "fake is down" in caplog.text
+
+
+def test_a_failed_detour_keeps_the_routes_already_found(use_routing):
+    def fetch(stops, alternatives):
+        if len(stops) > 2:
+            raise UpstreamError()
+        return [straight()]
+
+    use_routing(FakeRouting(fetch))
+    assert len(get_routes(ORIGIN, DESTINATION)) == 1
+
+
+def test_routes_found_after_a_failure_are_cached_for_less_time(use_routing, monkeypatch):
+    def fail(*args):
+        raise UpstreamError()
+
+    def fail_on_detours(stops, alternatives):
+        return fail() if len(stops) > 2 else [straight()]
+
+    cached_for = []
+    monkeypatch.setattr(
+        route_finder.cache, "set", lambda key, routes, seconds: cached_for.append(seconds)
+    )
+    three_routes = FakeRouting(lambda *args: [straight(0), straight(0.5), straight(-0.5)])
+
+    for providers in (
+        [three_routes],
+        [FakeRouting(fail), three_routes],
+        [FakeRouting(fail_on_detours)],
+    ):
+        use_routing(*providers)
+        get_routes(ORIGIN, DESTINATION)
+    assert cached_for == [24 * 3600, 300, 300]
 
 
 def test_long_trips_skip_providers_that_reject_them(use_routing):
@@ -156,9 +190,10 @@ def test_weather_is_batched_and_cached(weather):
 def test_weather_quota(weather, monkeypatch):
     clock = [1000.0]
     monkeypatch.setattr("routing.services.quota.time.time", lambda: clock[0])
-    ask = lambda lat, count: get_forecast(  # noqa: E731
-        [(lat, -100 + i / 10) for i in range(count)], NOON, NOON
-    )
+
+    def ask(lat, count):
+        get_forecast([(lat, -100 + i / 10) for i in range(count)], NOON, NOON)
+
     ask(30, 400)
     clock[0] += 20
     ask(31, 150)
@@ -172,6 +207,24 @@ def test_weather_quota(weather, monkeypatch):
 
     clock[0] += 41
     ask(32, 100)
+
+
+def test_a_failed_batch_does_not_waste_the_others(weather, monkeypatch):
+    fetch_hours = weather.fetch_hours
+
+    def fail_on_the_last_batch(points, start, end):
+        if len(points) < weather.batch_size:
+            raise UpstreamError()
+        return fetch_hours(points, start, end)
+
+    points = [(30 + i / 10, -100) for i in range(280)]
+    monkeypatch.setattr(weather, "fetch_hours", fail_on_the_last_batch)
+    with pytest.raises(UpstreamError):
+        get_forecast(points, NOON, NOON)
+
+    monkeypatch.setattr(weather, "fetch_hours", fetch_hours)
+    get_forecast(points, NOON, NOON)
+    assert sorted(len(points) for points in weather.calls) == [80, 100, 100]
 
 
 # --- Places -----------------------------------------------------------------

@@ -76,9 +76,9 @@ def test_requests_to_a_limited_host_are_spaced(answer, monkeypatch):
     monkeypatch.setattr("routing.adapters.http.time.monotonic", lambda: clock[0])
     monkeypatch.setattr("routing.adapters.http.time.sleep", waits.append)
     answer(200, {})
-    request_json("GET", "http://limited", service="test", interval=1)
+    request_json("GET", "http://limited", service="test", min_seconds_between_requests=1)
     clock[0] += 0.4
-    request_json("GET", "http://limited", service="test", interval=1)
+    request_json("GET", "http://limited", service="test", min_seconds_between_requests=1)
     request_json("GET", "http://another", service="test")
     assert waits == [pytest.approx(0.6)]
 
@@ -108,7 +108,9 @@ def valhalla_trip(seconds):
 
 
 def test_valhalla_routes(answer):
-    calls = answer(200, {"trip": valhalla_trip(3600), "alternates": [{"trip": valhalla_trip(4000)}]})
+    calls = answer(
+        200, {"trip": valhalla_trip(3600), "alternates": [{"trip": valhalla_trip(4000)}]}
+    )
     routes = Valhalla().fetch_routes([A, B], 2)
     assert [r.duration_s for r in routes] == [7200, 8000]
     assert routes[0].miles == pytest.approx(105)

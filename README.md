@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Tests: `pytest` in `backend`, `npm test` in `frontend`. They never use the network. GitHub Actions runs them on every push.
+Tests: `pytest` in `backend`, `npm test` in `frontend`. They never use the network. Style: `ruff check .` and `ruff format .` in `backend`, `npm run lint` in `frontend`. GitHub Actions runs everything on every push.
 
 ## How it works
 
@@ -49,6 +49,7 @@ backend/routing/
     recommendation.py         route summary and ranking (pure)
     route.py, route_finder.py a route, and the search for three different ones
     forecast.py, places.py    weather and place search, cached
+    quota.py                  keeps the app inside the weather provider's limit
     planner.py, heatmap.py    put the pieces together
 frontend/src/
   App.tsx                     the trip plan and the main panels
@@ -83,7 +84,7 @@ frontend/src/
 - **The weather quota is counted in points**, not requests: a long trip uses most of a minute's 600. When it runs out, the API answers 503 and says how many seconds to wait.
 - **Very long trips widen the checkpoint interval** for the same reason, and the app says so.
 - **Rest stops** and hours-of-service rules are not part of the ETA.
-- **Cache:** routes for 24 hours, weather for 30 minutes per 0.1° cell. It lives in memory; several processes would need Redis.
+- **Cache:** routes for 24 hours (5 minutes if a routing service failed), weather for 30 minutes per 0.1° cell. It lives in memory; several processes would need Redis.
 - **The public routing and map servers** are fine for a demo. Production would need its own instances or a paid plan.
 
 ## Deploy

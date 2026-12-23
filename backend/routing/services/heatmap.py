@@ -1,9 +1,9 @@
 """Risk on a grid around the routes, for every hour from 0 to 48 after departure."""
 
 from datetime import datetime, timedelta
-from math import cos, radians
+from math import cos, hypot, radians
 
-from routing.adapters import WEATHER_PROVIDER
+from routing import adapters
 
 from .forecast import get_forecast
 from .geo import MILES_PER_DEGREE, Point
@@ -11,32 +11,43 @@ from .risk import assess
 
 HOURS = 48
 CORRIDOR_MILES = 30
-MAX_CELLS = WEATHER_PROVIDER.points_per_minute // 4
 GRID_SIZES = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5, 2.0)  # degrees of latitude
 
 
+def max_cells() -> int:
+    """Leaves room for the plan, which is requested right before the heatmap."""
+    return adapters.WEATHER_PROVIDER.points_per_minute // 4
+
+
 def corridor_grid(routes: list[list[Point]]) -> tuple[list[Point], float, float]:
-    """The finest grid covering the corridor within MAX_CELLS.
+    """The finest grid covering the corridor within max_cells().
 
     Returns the cell centres and the cell height and width in degrees. Columns
     are widened by the latitude so that cells look square on the map.
     """
-    track = [p for route in routes for p in _densify(route)]
-    stretch = 1 / cos(radians(sum(p[0] for p in track) / len(track)))
-    for size in GRID_SIZES:
-        height, width = size, size * stretch
-        rows = max(1, round(CORRIDOR_MILES / MILES_PER_DEGREE / size))
-        near = {
-            (round(lat / height) + i, round(lon / width) + j)
-            for lat, lon in track
-            for i in range(-rows, rows + 1)
-            for j in range(-rows, rows + 1)
-            if i * i + j * j <= rows * rows
-        }
-        if len(near) <= MAX_CELLS:
+    track = [point for route in routes for point in _densify(route)]
+    average_latitude = sum(lat for lat, _ in track) / len(track)
+    width_per_height = 1 / cos(radians(average_latitude))
+    for height in GRID_SIZES:
+        width = height * width_per_height
+        cells = _cells_near(track, height, width)
+        if len(cells) <= max_cells():
             break
-    centres = [(round(i * height, 4), round(j * width, 4)) for i, j in sorted(near)]
+    centres = [(round(row * height, 4), round(col * width, 4)) for row, col in sorted(cells)]
     return centres, height, width
+
+
+def _cells_near(track: list[Point], height: float, width: float) -> set[tuple[int, int]]:
+    """The (row, column) of every cell within CORRIDOR_MILES of the track."""
+    radius = max(1, round(CORRIDOR_MILES / MILES_PER_DEGREE / height))  # in cells
+    offsets = [
+        (rows, cols)
+        for rows in range(-radius, radius + 1)
+        for cols in range(-radius, radius + 1)
+        if hypot(rows, cols) <= radius
+    ]
+    track_cells = {(round(lat / height), round(lon / width)) for lat, lon in track}
+    return {(row + rows, col + cols) for row, col in track_cells for rows, cols in offsets}
 
 
 def _densify(route: list[Point], step: float = 0.05) -> list[Point]:

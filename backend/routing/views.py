@@ -33,6 +33,7 @@ def plan(request):
         data["load_lb"],
         data["interval_miles"],
     )
+    RoutePlan.objects.delete_expired()
     saved = RoutePlan.objects.create(
         origin=origin,
         destination=destination,

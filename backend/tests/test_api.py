@@ -6,8 +6,9 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from routing.exceptions import WeatherBusy
+from routing.models import RoutePlan
 from routing.services import planner
-from routing.services.heatmap import MAX_CELLS, corridor_grid
+from routing.services.heatmap import corridor_grid, max_cells
 from routing.services.planner import checkpoint_miles, choose_interval
 from routing.services.risk import Weather
 from routing.services.route import build_route
@@ -36,7 +37,9 @@ def upstream(monkeypatch):
     def weather(point, when):
         return Weather(wind_mph=50 if abs(point[0] - 40) < 0.2 else 5, rain_in_h=0, snow_in_h=0)
 
-    fake = lambda *args: FakeForecast(weather)  # noqa: E731
+    def fake(*args):
+        return FakeForecast(weather)
+
     monkeypatch.setattr(planner, "get_routes", lambda *args: ROUTES)
     monkeypatch.setattr(planner, "get_forecast", fake)
     monkeypatch.setattr("routing.services.heatmap.get_forecast", fake)
@@ -57,8 +60,8 @@ def payload(**changes):
     } | changes
 
 
-def post(body):
-    return APIClient().post("/api/routes/plan/", body, format="json")
+def post(body, **extra):
+    return APIClient().post("/api/routes/plan/", body, format="json", **extra)
 
 
 def test_plan(upstream):
@@ -77,7 +80,7 @@ def test_plan(upstream):
 def test_etas_start_at_the_local_departure(upstream):
     body = payload()
     data = post(body).json()
-    parse = lambda value: timezone.datetime.fromisoformat(value)  # noqa: E731
+    parse = timezone.datetime.fromisoformat
     start = parse(data["routes"][0]["checkpoints"][0]["eta"])
     assert start.astimezone(CHICAGO_TZ).strftime("%Y-%m-%dT%H:%M") == body["departure"]
     assert parse(data["routes"][0]["arrival"]) - start == timedelta(hours=5)
@@ -121,6 +124,22 @@ def test_heatmap(upstream):
     assert {level for cell in data["cells"] for level in cell["risk"]} == {0, 3}
 
 
+def test_plans_older_than_a_day_are_deleted(upstream):
+    old_id, recent_id = (post(payload()).json()["id"] for _ in range(2))
+    for plan_id, age in ((old_id, timedelta(hours=25)), (recent_id, timedelta(hours=23))):
+        RoutePlan.objects.filter(id=plan_id).update(created_at=timezone.now() - age)
+
+    post(payload())
+    assert not RoutePlan.objects.filter(id=old_id).exists()
+    assert RoutePlan.objects.filter(id=recent_id).exists()
+
+
+def test_other_sites_are_told_which_site_sends_the_request():
+    # Without it, OpenStreetMap answers "Access blocked" instead of the map.
+    response = APIClient().get("/api/geocode/")
+    assert response["Referrer-Policy"] == "strict-origin-when-cross-origin"
+
+
 def test_heatmap_errors():
     get = APIClient().get
     assert get("/api/routes/heatmap/", {"plan_id": "nope"}).status_code == 400
@@ -136,11 +155,8 @@ def test_too_many_plans_from_one_address(upstream):
     assert "throttled" in response.json()["detail"]
 
     # A made-up header does not get around the limit. Another address is free.
-    send = lambda **extra: APIClient().post(  # noqa: E731
-        "/api/routes/plan/", payload(), format="json", **extra
-    )
-    assert send(HTTP_X_FORWARDED_FOR="1.2.3.4").status_code == 429
-    assert send(REMOTE_ADDR="5.6.7.8").status_code == 201
+    assert post(payload(), HTTP_X_FORWARDED_FOR="1.2.3.4").status_code == 429
+    assert post(payload(), REMOTE_ADDR="5.6.7.8").status_code == 201
 
 
 def test_weather_quota_says_when_to_come_back(upstream, monkeypatch):
@@ -169,6 +185,6 @@ def test_interval_widens_on_very_long_trips():
 def test_grid_stays_within_the_limit_and_covers_the_route():
     coast_to_coast = [(40.0, -120.0), (40.0, -75.0)]
     centres, height, width = corridor_grid([coast_to_coast])
-    assert len(centres) <= MAX_CELLS
+    assert len(centres) <= max_cells()
     for lon in range(-120, -74):
         assert any(abs(40 - c[0]) <= height and abs(lon - c[1]) <= width for c in centres)

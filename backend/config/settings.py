@@ -4,7 +4,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
 
-DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
+# Off unless asked for, so that a forgotten variable cannot expose the debug pages.
+# manage.py turns it on for development.
+DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-insecure-key" if DEBUG else "")
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 if render_host := os.getenv("RENDER_EXTERNAL_HOSTNAME"):  # Render sets it by itself
@@ -40,6 +42,10 @@ CACHES = {
     }
 }
 
+# OpenStreetMap blocks the map unless it is told which site asks for it, and
+# Django's default ("same-origin") hides that from other sites.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 USE_TZ = True
 TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -47,6 +53,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # In production Django serves the built React app too, so no CORS is needed.
 WHITENOISE_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else None
 WHITENOISE_INDEX_FILE = True
+# Vite puts a hash of the content in these names, so browsers can keep them forever.
+WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/"
 
 # To the console, where Docker and the hosting services collect it. Django's
 # default setup says nothing about a 500 when DEBUG is off.

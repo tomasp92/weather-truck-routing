@@ -7,7 +7,19 @@ L, M, H, S, N = Risk
 
 @pytest.mark.parametrize(
     "mph,expected",
-    [(0, L), (24.9, L), (25, M), (34, M), (34.5, M), (35, H), (44.9, H), (45, S), (54.9, S), (55, N), (90, N)],
+    [
+        (0, L),
+        (24.9, L),
+        (25, M),
+        (34, M),
+        (34.5, M),
+        (35, H),
+        (44.9, H),
+        (45, S),
+        (54.9, S),
+        (55, N),
+        (90, N),
+    ],
 )
 def test_wind(mph, expected):
     assert wind_risk(mph) == expected
@@ -15,7 +27,17 @@ def test_wind(mph, expected):
 
 @pytest.mark.parametrize(
     "rate,expected",
-    [(0, L), (0.099, L), (0.10, M), (0.249, M), (0.25, H), (0.499, H), (0.50, S), (1.00, S), (1.001, N)],
+    [
+        (0, L),
+        (0.099, L),
+        (0.10, M),
+        (0.249, M),
+        (0.25, H),
+        (0.499, H),
+        (0.50, S),
+        (1.00, S),
+        (1.001, N),
+    ],
 )
 def test_rain(rate, expected):
     assert rain_risk(rate) == expected
