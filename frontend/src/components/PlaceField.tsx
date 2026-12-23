@@ -12,14 +12,14 @@ interface Props {
 }
 
 export function PlaceField({ label, value, error, onChange }: Props) {
-  const { options, status, shouldSearch, setQuery } = usePlaceSearch(value)
+  const { options, status, searching, changeQuery } = usePlaceSearch()
 
   return (
     <Autocomplete
       options={options}
       value={value}
       onChange={(_, place) => onChange(place)}
-      onInputChange={(_, input) => setQuery(input)}
+      onInputChange={(_, input, reason) => changeQuery(input, reason)}
       // The server already filtered the options.
       filterOptions={(all) => all}
       getOptionLabel={(place) => place.label}
@@ -29,7 +29,7 @@ export function PlaceField({ label, value, error, onChange }: Props) {
       noOptionsText={
         status === 'failed'
           ? 'The search failed. Try typing again.'
-          : shouldSearch
+          : searching
             ? 'No US places found'
             : 'Type a US city'
       }
