@@ -3,11 +3,11 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from routing import adapters
 from routing.exceptions import MissingForecast
 
 from .forecast import Forecast, get_forecast
 from .geo import Point, simplify
+from .quota import lowest_points_per_minute
 from .recommendation import RouteSummary, recommend, summarize
 from .risk import Assessment, Weather, assess
 from .route import Route
@@ -37,7 +37,7 @@ class Checkpoint:
 
 def max_checkpoints() -> int:
     """Leaves room for the heatmap, which is requested right after the plan."""
-    return adapters.WEATHER_PROVIDER.points_per_minute * 2 // 3
+    return lowest_points_per_minute() * 2 // 3
 
 
 def checkpoint_miles(total: float, interval: int) -> list[float]:

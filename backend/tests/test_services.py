@@ -133,7 +133,9 @@ NOON = datetime(2026, 12, 24, 12, tzinfo=UTC)
 class FakeWeather:
     """Each hour's wind is the hour of the day; its rain is a tenth of that."""
 
+    name = "fake"
     batch_size = 100
+    max_parallel_requests = 3
     points_per_minute = 600
 
     def __init__(self):
@@ -152,8 +154,20 @@ class FakeWeather:
 @pytest.fixture
 def weather(monkeypatch):
     fake = FakeWeather()
-    monkeypatch.setattr(adapters, "WEATHER_PROVIDER", fake)
+    monkeypatch.setattr(adapters, "WEATHER_PROVIDERS", (fake,))
     return fake
+
+
+class BackupWeather(FakeWeather):
+    name = "backup"
+    points_per_minute = None
+
+
+@pytest.fixture
+def backup_weather(weather, monkeypatch):
+    backup = BackupWeather()
+    monkeypatch.setattr(adapters, "WEATHER_PROVIDERS", (weather, backup))
+    return backup
 
 
 def test_weather_uses_the_right_hours(weather):
@@ -225,6 +239,45 @@ def test_a_failed_batch_does_not_waste_the_others(weather, monkeypatch):
     monkeypatch.setattr(weather, "fetch_hours", fetch_hours)
     get_forecast(points, NOON, NOON)
     assert sorted(len(points) for points in weather.calls) == [80, 100, 100]
+
+
+def test_the_backup_answers_when_the_first_provider_fails(weather, backup_weather, monkeypatch):
+    attempts = []
+
+    def fail(*args):
+        attempts.append(args)
+        raise UpstreamError()
+
+    monkeypatch.setattr(weather, "fetch_hours", fail)
+    assert get_forecast([(40, -100)], NOON, NOON).provider_name == "backup"
+    # The one that failed rests for a while, so the next plan does not wait for it.
+    assert get_forecast([(41, -100)], NOON, NOON).provider_name == "backup"
+    assert len(attempts) == 1
+
+
+def test_the_backup_answers_all_the_points_when_the_quota_runs_out(weather, backup_weather):
+    many = [(30 + i / 10, -100) for i in range(580)]
+    assert get_forecast(many, NOON, NOON).provider_name == "fake"
+
+    # 30 of them are cached, but the providers are not mixed in one forecast.
+    others = [(30 + i / 10, -100) for i in range(550, 610)]
+    assert get_forecast(others, NOON, NOON).provider_name == "backup"
+    assert sum(len(points) for points in backup_weather.calls) == 60
+
+
+def test_the_first_failure_is_reported_when_no_provider_answers(
+    weather, backup_weather, monkeypatch
+):
+    def fail_with(message):
+        def fail(*args):
+            raise UpstreamError(message)
+
+        return fail
+
+    monkeypatch.setattr(weather, "fetch_hours", fail_with("first"))
+    monkeypatch.setattr(backup_weather, "fetch_hours", fail_with("backup"))
+    with pytest.raises(UpstreamError, match="first"):
+        get_forecast([(40, -100)], NOON, NOON)
 
 
 # --- Places -----------------------------------------------------------------

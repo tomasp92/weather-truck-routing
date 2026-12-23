@@ -3,10 +3,9 @@
 from datetime import datetime, timedelta
 from math import cos, hypot, radians
 
-from routing import adapters
-
 from .forecast import get_forecast
 from .geo import MILES_PER_DEGREE, Point
+from .quota import lowest_points_per_minute
 from .risk import assess
 
 HOURS = 48
@@ -16,7 +15,7 @@ GRID_SIZES = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5, 2.0)  # degrees of la
 
 def max_cells() -> int:
     """Leaves room for the plan, which is requested right before the heatmap."""
-    return adapters.WEATHER_PROVIDER.points_per_minute // 4
+    return lowest_points_per_minute() // 4
 
 
 def corridor_grid(routes: list[list[Point]]) -> tuple[list[Point], float, float]:
