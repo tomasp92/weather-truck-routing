@@ -91,7 +91,12 @@ function RouteLayer({ route, selected, timeZone, onSelect }: RouteLayerProps) {
   )
 }
 
-function CheckpointDetails({ point, timeZone }: { point: Checkpoint; timeZone: string }) {
+interface CheckpointDetailsProps {
+  point: Checkpoint
+  timeZone: string
+}
+
+function CheckpointDetails({ point, timeZone }: CheckpointDetailsProps) {
   const conditions = [
     ['Wind', `${Math.round(point.wind_mph)} mph`, point.wind_risk],
     ['Rain', `${point.rain_in_h.toFixed(2)} in/h`, point.rain_risk],

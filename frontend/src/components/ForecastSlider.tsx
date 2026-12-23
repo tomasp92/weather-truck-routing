@@ -21,8 +21,16 @@ interface Props {
 const HOUR_MS = 3_600_000
 const MARKS = [0, 12, 24, 36, 48].map((value) => ({ value, label: `+${value} h` }))
 
-export function ForecastSlider(props: Props) {
-  const { departure, timeZone, hour, visible, status } = props
+export function ForecastSlider({
+  departure,
+  timeZone,
+  hour,
+  visible,
+  status,
+  onHourChange,
+  onVisibleChange,
+  onRetry,
+}: Props) {
   const time = formatTime(Date.parse(departure) + hour * HOUR_MS, timeZone)
 
   if (status === 'failed') {
@@ -30,7 +38,7 @@ export function ForecastSlider(props: Props) {
       <Alert
         severity="warning"
         action={
-          <Button color="inherit" size="small" onClick={props.onRetry}>
+          <Button color="inherit" size="small" onClick={onRetry}>
             Try again
           </Button>
         }
@@ -47,7 +55,7 @@ export function ForecastSlider(props: Props) {
             <Switch
               size="small"
               checked={visible}
-              onChange={(event) => props.onVisibleChange(event.target.checked)}
+              onChange={(event) => onVisibleChange(event.target.checked)}
             />
           }
           label="Corridor heatmap"
@@ -67,7 +75,7 @@ export function ForecastSlider(props: Props) {
         valueLabelDisplay="auto"
         valueLabelFormat={(value) => `+${value} h`}
         getAriaValueText={() => time}
-        onChange={(_, value) => props.onHourChange(value as number)}
+        onChange={(_, value) => onHourChange(value as number)}
         sx={{ flex: '1 1 240px', mx: 2 }}
       />
     </Box>

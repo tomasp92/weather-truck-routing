@@ -4,6 +4,11 @@ import { useMap } from 'react-leaflet'
 import { RISKS } from '../risk'
 import type { Heatmap, RiskLevel } from '../types'
 
+interface Props {
+  heatmap: Heatmap
+  hour: number
+}
+
 const PANE = 'heatmap'
 
 function cellStyle(level: RiskLevel | null): L.PathOptions {
@@ -16,7 +21,7 @@ function cellStyle(level: RiskLevel | null): L.PathOptions {
  * Draws on a canvas outside React. Moving the slider only restyles the cells
  * whose risk changed, so neither the map nor the other layers render again.
  */
-export function HeatmapLayer({ heatmap, hour }: { heatmap: Heatmap; hour: number }) {
+export function HeatmapLayer({ heatmap, hour }: Props) {
   const map = useMap()
   const cells = useRef<{ shape: L.Rectangle; level: RiskLevel | null }[]>([])
 
