@@ -1,12 +1,12 @@
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
-import { useHeatmap } from '../hooks/useHeatmap'
-import type { Plan } from '../types'
-import { BaseMap } from './BaseMap'
-import { ForecastSlider } from './ForecastSlider'
-import { HeatmapLayer } from './HeatmapLayer'
-import { Legend } from './Legend'
-import { RouteLayers } from './RouteLayers'
+import { useHeatmap } from '../../hooks/useHeatmap'
+import type { Plan } from '../../types'
+import { BaseMap } from '../BaseMap'
+import { ForecastSlider } from '../ForecastSlider'
+import { HeatmapLayer } from '../HeatmapLayer'
+import { Legend } from '../Legend'
+import { RouteLayers } from '../RouteLayers'
 
 export interface MapPanelProps {
   plan: Plan | null

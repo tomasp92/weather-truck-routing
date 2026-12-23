@@ -6,7 +6,7 @@ import App from './App'
 import { makePlan } from './test/fixtures'
 
 // Leaflet needs a real browser to draw.
-vi.mock('./components/MapPanel', () => ({ MapPanel: () => <div /> }))
+vi.mock('./components/LazyMapPanel/MapPanel', () => ({ MapPanel: () => <div /> }))
 
 test('plans the example trip', async () => {
   vi.spyOn(api, 'createPlan').mockResolvedValue(makePlan())
