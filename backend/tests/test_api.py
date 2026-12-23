@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from routing.exceptions import WeatherBusy
+from routing.models import RoutePlan
 from routing.services import planner
 from routing.services.heatmap import MAX_CELLS, corridor_grid
 from routing.services.planner import checkpoint_miles, choose_interval
@@ -121,6 +122,16 @@ def test_heatmap(upstream):
     data = APIClient().get("/api/routes/heatmap/", {"plan_id": plan_id}).json()
     assert all(len(cell["risk"]) == 49 for cell in data["cells"])
     assert {level for cell in data["cells"] for level in cell["risk"]} == {0, 3}
+
+
+def test_plans_older_than_a_day_are_deleted(upstream):
+    old_id, recent_id = (post(payload()).json()["id"] for _ in range(2))
+    for plan_id, age in ((old_id, timedelta(hours=25)), (recent_id, timedelta(hours=23))):
+        RoutePlan.objects.filter(id=plan_id).update(created_at=timezone.now() - age)
+
+    post(payload())
+    assert not RoutePlan.objects.filter(id=old_id).exists()
+    assert RoutePlan.objects.filter(id=recent_id).exists()
 
 
 def test_heatmap_errors():
