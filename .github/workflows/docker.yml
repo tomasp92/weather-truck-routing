@@ -1,0 +1,27 @@
+name: Docker image
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t truck-routing .
+      - name: Start it as the hosting service does
+        run: |
+          docker run -d --name app -p 8000:8000 --memory 512m \
+            -e DJANGO_SECRET_KEY=ci-only -e RENDER_EXTERNAL_HOSTNAME=localhost truck-routing
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS http://localhost:8000/ -o page.html
+      - name: The page, its script and the API answer
+        run: |
+          grep -q '<div id="root">' page.html
+          script=$(grep -o '/assets/[^"]*\.js' page.html | head -1)
+          curl -fsS "http://localhost:8000$script" -o /dev/null
+          curl -fsS "http://localhost:8000/api/geocode/?q=x"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://localhost:8000/api/geocode/)" = 400
+      - if: always()
+        run: docker logs app
