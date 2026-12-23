@@ -69,4 +69,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "routing.exceptions.exception_handler",
+    # One plan can need hundreds of forecasts, and the weather quota is shared.
+    "DEFAULT_THROTTLE_RATES": {"places": "60/min", "plan": "10/min", "heatmap": "20/min"},
+    # How many proxies are in front. With 0, X-Forwarded-For is ignored, because
+    # anyone could send a fake one to avoid the limit.
+    "NUM_PROXIES": int(os.getenv("DJANGO_NUM_PROXIES", "0")),
 }

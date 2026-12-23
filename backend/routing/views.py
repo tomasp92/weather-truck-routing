@@ -1,6 +1,6 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 
 from .models import RoutePlan
@@ -8,15 +8,18 @@ from .serializers import PlanRequestSerializer
 from .services.heatmap import build_heatmap
 from .services.places import search_places
 from .services.planner import build_plan
+from .throttles import HeatmapThrottle, PlaceThrottle, PlanThrottle
 
 
 @api_view(["GET"])
+@throttle_classes([PlaceThrottle])
 def geocode(request):
     query = request.query_params.get("q", "").strip()[:100]
     return Response(search_places(query) if len(query) >= 2 else [])
 
 
 @api_view(["POST"])
+@throttle_classes([PlanThrottle])
 def plan(request):
     serializer = PlanRequestSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -46,6 +49,7 @@ class HeatmapQuery(serializers.Serializer):
 
 
 @api_view(["GET"])
+@throttle_classes([HeatmapThrottle])
 def heatmap(request):
     query = HeatmapQuery(data=request.query_params)
     query.is_valid(raise_exception=True)
