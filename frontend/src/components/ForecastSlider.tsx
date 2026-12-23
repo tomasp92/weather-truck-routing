@@ -13,6 +13,8 @@ interface ForecastSliderProps {
   hour: number
   visible: boolean
   status: 'loading' | 'ready' | 'failed'
+  /** Why it failed */
+  error?: string
   onHourChange: (hour: number) => void
   onVisibleChange: (visible: boolean) => void
   onRetry: () => void
@@ -27,6 +29,7 @@ export function ForecastSlider({
   hour,
   visible,
   status,
+  error,
   onHourChange,
   onVisibleChange,
   onRetry,
@@ -44,7 +47,7 @@ export function ForecastSlider({
           </Button>
         }
       >
-        The heatmap could not be loaded. The routes above are not affected.
+        The heatmap could not be loaded. {error} The routes are not affected.
       </Alert>
     )
   }

@@ -16,7 +16,7 @@ interface MapPanelProps {
 
 /** The map and its controls. It owns the heatmap, which nothing else uses. */
 export function MapPanel({ plan, selectedId, onSelect }: MapPanelProps) {
-  const { heatmap, status, visible, hour, setVisible, setHour, retry } = useHeatmap(plan?.id)
+  const { heatmap, status, error, visible, hour, setVisible, setHour, retry } = useHeatmap(plan?.id)
 
   return (
     <Paper
@@ -38,6 +38,7 @@ export function MapPanel({ plan, selectedId, onSelect }: MapPanelProps) {
             hour={hour}
             visible={visible}
             status={status}
+            error={error}
             onHourChange={setHour}
             onVisibleChange={setVisible}
             onRetry={retry}

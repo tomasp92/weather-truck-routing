@@ -31,6 +31,7 @@ test('can be retried after a failure', async () => {
   const get = vi.spyOn(api, 'getHeatmap').mockRejectedValueOnce(new api.ApiError('down'))
   const { result } = render('plan-1')
   await waitFor(() => expect(result.current.status).toBe('failed'))
+  expect(result.current.error).toBe('down')
 
   get.mockResolvedValueOnce(HEATMAP)
   act(() => result.current.retry())

@@ -12,6 +12,7 @@ function show(status: 'loading' | 'ready' | 'failed') {
       hour={12}
       visible
       status={status}
+      error={status === 'failed' ? 'Try again in 52 seconds.' : undefined}
       {...actions}
     />,
   )
@@ -30,8 +31,9 @@ test('cannot be moved while the forecast loads', () => {
   expect(screen.getByRole('slider')).toBeDisabled()
 })
 
-test('offers to try again after a failure', async () => {
+test('says why it failed and offers to try again', async () => {
   const { onRetry } = show('failed')
+  expect(screen.getByRole('alert')).toHaveTextContent('Try again in 52 seconds.')
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(onRetry).toHaveBeenCalled()
 })
