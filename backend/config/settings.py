@@ -49,6 +49,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # In production Django serves the built React app too, so no CORS is needed.
 WHITENOISE_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else None
 WHITENOISE_INDEX_FILE = True
+# Vite puts a hash of the content in these names, so browsers can keep them forever.
+WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/"
 
 # To the console, where Docker and the hosting services collect it. Django's
 # default setup says nothing about a 500 when DEBUG is off.
