@@ -9,7 +9,8 @@ EARTH_RADIUS_MI = 3958.8
 MILES_PER_DEGREE = 69.0
 
 
-def haversine(a: Point, b: Point) -> float:
+def miles_between(a: Point, b: Point) -> float:
+    """Straight-line distance over the Earth's surface (haversine formula)."""
     lat1, lon1, lat2, lon2 = map(radians, (*a, *b))
     h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
     return 2 * EARTH_RADIUS_MI * asin(sqrt(h))
@@ -18,7 +19,7 @@ def haversine(a: Point, b: Point) -> float:
 def cumulative_miles(points: list[Point]) -> list[float]:
     total, result = 0.0, [0.0]
     for a, b in zip(points, points[1:]):
-        total += haversine(a, b)
+        total += miles_between(a, b)
         result.append(total)
     return result
 

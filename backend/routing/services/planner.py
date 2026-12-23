@@ -13,7 +13,7 @@ from .risk import Assessment, Weather, assess
 from .route import Route
 from .route_finder import get_routes
 
-INTERVALS = (10, 25, 50)
+CHECKPOINT_INTERVALS_MILES = (10, 25, 50)
 GEOMETRY_TOLERANCE_DEGREES = 0.004  # what the map needs, not what the ETAs need
 
 
@@ -51,11 +51,11 @@ def checkpoint_miles(total: float, interval: int) -> list[float]:
 
 def choose_interval(routes: list[Route], requested: int) -> int:
     """The requested interval, or a wider one if it needs too many forecasts."""
-    for interval in INTERVALS:
+    for interval in CHECKPOINT_INTERVALS_MILES:
         count = sum(len(checkpoint_miles(r.miles, interval)) for r in routes)
         if interval >= requested and count <= max_checkpoints():
             return interval
-    return INTERVALS[-1]
+    return CHECKPOINT_INTERVALS_MILES[-1]
 
 
 def plan_stops(route: Route, departure: datetime, interval: int) -> list[PlannedStop]:

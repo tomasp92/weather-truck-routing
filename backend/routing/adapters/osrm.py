@@ -6,7 +6,7 @@ from routing.services.route import Route, build_route
 from .http import request_json
 
 URL = "https://router.project-osrm.org/route/v1/driving/"
-INTERVAL = 1  # a shared demo server, so one request per second at most
+MIN_SECONDS_BETWEEN_REQUESTS = 1  # a shared demo server, so one request per second at most
 METERS_PER_MILE = 1609.344
 
 
@@ -24,7 +24,12 @@ class Osrm:
             "continue_straight": "true",
         }
         status, data = request_json(
-            "GET", URL + path, service="routing", attempts=2, interval=INTERVAL, params=params
+            "GET",
+            URL + path,
+            service="routing",
+            attempts=2,
+            min_seconds_between_requests=MIN_SECONDS_BETWEEN_REQUESTS,
+            params=params,
         )
         if status != 200 or data.get("code") != "Ok":
             return []

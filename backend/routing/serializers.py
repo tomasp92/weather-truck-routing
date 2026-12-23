@@ -4,8 +4,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.utils import timezone
 from rest_framework import serializers
 
-from .services.geo import haversine
-from .services.planner import INTERVALS
+from .services.geo import miles_between
+from .services.planner import CHECKPOINT_INTERVALS_MILES
 
 # Open-Meteo forecasts 16 days; this leaves room for the trip and the 48 h slider.
 MAX_DAYS_AHEAD = 10
@@ -35,7 +35,7 @@ class PlanRequestSerializer(serializers.Serializer):
         r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$", error_messages={"invalid": "Enter a date and time."}
     )
     load_lb = serializers.FloatField(min_value=0, max_value=MAX_LOAD_LB)
-    interval_miles = serializers.ChoiceField(choices=INTERVALS, default=25)
+    interval_miles = serializers.ChoiceField(choices=CHECKPOINT_INTERVALS_MILES, default=25)
 
     def validate(self, data):
         origin, destination = data["origin"], data["destination"]
@@ -54,7 +54,7 @@ class PlanRequestSerializer(serializers.Serializer):
             )
         start = (origin["lat"], origin["lon"])
         end = (destination["lat"], destination["lon"])
-        if haversine(start, end) < MIN_TRIP_MILES:
+        if miles_between(start, end) < MIN_TRIP_MILES:
             raise serializers.ValidationError(
                 {"destination": f"Choose a place at least {MIN_TRIP_MILES} miles away."}
             )

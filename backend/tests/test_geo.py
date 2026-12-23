@@ -2,15 +2,15 @@ import pytest
 
 from routing.services.geo import (
     decode_polyline,
-    haversine,
     interpolate,
+    miles_between,
     offset_midpoint,
     simplify,
 )
 
 
-def test_haversine_chicago_denver():
-    assert haversine((41.8781, -87.6298), (39.7392, -104.9903)) == pytest.approx(919, abs=3)
+def test_miles_between_chicago_and_denver():
+    assert miles_between((41.8781, -87.6298), (39.7392, -104.9903)) == pytest.approx(919, abs=3)
 
 
 def test_interpolate_and_clamp():

@@ -13,7 +13,7 @@ from routing import adapters
 from routing.adapters.base import RoutingProvider
 from routing.exceptions import NoRouteFound, UpstreamError
 
-from .geo import Point, haversine, offset_midpoint
+from .geo import Point, miles_between, offset_midpoint
 from .route import Route
 
 logger = logging.getLogger(__name__)
@@ -29,19 +29,31 @@ DETOUR_RATIOS = (0.12, -0.12, 0.22, -0.22)
 MAX_DETOUR_FACTOR = 1.6
 SAME_ROAD_MILES = 2
 MIN_DIFFERENT_SHARE = 0.15
+# How finely two routes are compared. The other one needs more points, because
+# the distance is measured to the nearest of them.
+SPACES_ON_ROUTE = 60
+SPACES_ON_OTHER_ROUTE = 400
 
 
 def is_different(route: Route, other: Route) -> bool:
     """True if a meaningful share of `route` runs away from `other`."""
-    samples = 60
-    others = [other.position_at(other.miles * i / 400) for i in range(401)]
-    # Spacing between the points above, so that gaps don't count as distance.
-    reach = SAME_ROAD_MILES + other.miles / 800
-    away = sum(
-        min(haversine(route.position_at(route.miles * i / samples), p) for p in others) > reach
-        for i in range(samples + 1)
+    route_points = _evenly_spaced_points(route, SPACES_ON_ROUTE)
+    other_points = _evenly_spaced_points(other, SPACES_ON_OTHER_ROUTE)
+    # A point on the same road can be up to half a space from the nearest one.
+    half_a_space = other.miles / SPACES_ON_OTHER_ROUTE / 2
+    max_miles_on_same_road = SAME_ROAD_MILES + half_a_space
+
+    points_away = sum(
+        min(miles_between(point, other_point) for other_point in other_points)
+        > max_miles_on_same_road
+        for point in route_points
     )
-    return away / (samples + 1) >= MIN_DIFFERENT_SHARE
+    return points_away / len(route_points) >= MIN_DIFFERENT_SHARE
+
+
+def _evenly_spaced_points(route: Route, spaces: int) -> list[Point]:
+    """The start, the end, and the points that split the route in equal parts."""
+    return [route.position_at(route.miles * i / spaces) for i in range(spaces + 1)]
 
 
 def _three_routes(
@@ -84,7 +96,7 @@ def get_routes(origin: Point, destination: Point) -> list[Route]:
     best: list[Route] = []
     failure: UpstreamError | None = None
     any_failure = False
-    trip_miles = haversine(origin, destination)
+    trip_miles = miles_between(origin, destination)
     for provider in adapters.ROUTING_PROVIDERS:
         if provider.max_miles is not None and trip_miles > provider.max_miles:
             continue

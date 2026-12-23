@@ -25,12 +25,12 @@ _turn_lock = Lock()
 _next_turn: dict[str, float] = {}
 
 
-def _wait_turn(host: str, interval: float) -> None:
-    """Start requests to a host at least `interval` seconds apart."""
+def _wait_for_turn(host: str, min_seconds_between_requests: float) -> None:
+    """Start requests to a host at least `min_seconds_between_requests` seconds apart."""
     with _turn_lock:
         now = time.monotonic()
         turn = max(now, _next_turn.get(host, 0))
-        _next_turn[host] = turn + interval
+        _next_turn[host] = turn + min_seconds_between_requests
     if turn > now:
         time.sleep(turn - now)
 
@@ -42,19 +42,19 @@ def request_json(
     service: str,
     attempts: int = 3,
     timeout: float = 25,
-    interval: float = 0,
+    min_seconds_between_requests: float = 0,
     **kwargs,
 ) -> tuple[int, dict | list]:
     """Return (status, body). Raise UpstreamError once retries run out.
 
-    `interval` is the shortest time the service allows between requests.
+    `min_seconds_between_requests` is the shortest time the service allows between requests.
     """
     # Only the host: the rest of the URL has the user's places.
     host = urlsplit(url).hostname
     for attempt in range(attempts):
         if attempt:
             time.sleep(attempt)
-        _wait_turn(host, interval)
+        _wait_for_turn(host, min_seconds_between_requests)
         try:
             response = session.request(method, url, timeout=timeout, **kwargs)
             if response.status_code not in RETRY_STATUSES:

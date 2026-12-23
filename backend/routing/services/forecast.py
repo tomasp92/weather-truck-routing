@@ -9,7 +9,7 @@ from routing import adapters
 from routing.adapters.base import Hours
 
 from .geo import Point
-from .quota import reserve
+from .quota import reserve_weather_points
 from .risk import Weather
 
 CACHE_SECONDS = 30 * 60
@@ -22,7 +22,7 @@ def cell_of(point: Point) -> Cell:
     return (round(point[0], 1), round(point[1], 1))
 
 
-def _key(cell: Cell, day: date) -> str:
+def _cache_key(cell: Cell, day: date) -> str:
     return f"weather:{cell[0]}:{cell[1]}:{day.isoformat()}"
 
 
@@ -63,7 +63,7 @@ def _fetch_and_cache(cells: list[Cell], days: list[date]) -> dict[str, Hours]:
     """
     hours_by_cell = adapters.WEATHER_PROVIDER.fetch_hours(cells, days[0], days[-1])
     hours_by_key = {
-        _key(cell, day): _hours_of_day(hours, day)
+        _cache_key(cell, day): _hours_of_day(hours, day)
         for cell, hours in zip(cells, hours_by_cell, strict=True)
         for day in days
     }
@@ -86,14 +86,14 @@ def get_forecast(points: list[Point], start: datetime, end: datetime) -> Forecas
     days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
     cells = list(dict.fromkeys(cell_of(p) for p in points))
 
-    cached = cache.get_many([_key(cell, day) for cell in cells for day in days])
-    missing = [c for c in cells if any(_key(c, day) not in cached for day in days)]
+    cached = cache.get_many([_cache_key(cell, day) for cell in cells for day in days])
+    missing = [c for c in cells if any(_cache_key(c, day) not in cached for day in days)]
     provider = adapters.WEATHER_PROVIDER
     size = provider.batch_size
     batches = [missing[i : i + size] for i in range(0, len(missing), size)]
 
     if batches:
-        reserve(len(missing), provider.points_per_minute)
+        reserve_weather_points(len(missing), provider.points_per_minute)
         with ThreadPoolExecutor(max_workers=3) as pool:
             for hours_by_key in pool.map(lambda batch: _fetch_and_cache(batch, days), batches):
                 cached |= hours_by_key
@@ -102,5 +102,5 @@ def get_forecast(points: list[Point], start: datetime, end: datetime) -> Forecas
     for cell in cells:
         by_cell[cell] = {}
         for day in days:
-            by_cell[cell] |= cached[_key(cell, day)]
+            by_cell[cell] |= cached[_cache_key(cell, day)]
     return Forecast(by_cell)
