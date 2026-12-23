@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { CHICAGO, DENVER } from '../test/fixtures'
-import { usePlaceField } from './usePlaceField'
+import { CHICAGO, DENVER } from '@/test/fixtures'
+import { usePlaceField } from '@/hooks/usePlaceField'
 
 test('typing discards the chosen place, but keeps the text', () => {
   const onChange = vi.fn()

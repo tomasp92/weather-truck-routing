@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
-import type { Plan } from '../types'
-import { Recommendation } from './Recommendation'
-import { RouteCard } from './RouteCard'
-import { RouteForecast } from './RouteForecast'
+import type { Plan } from '@/types'
+import { Recommendation } from '@/components/Recommendation'
+import { RouteCard } from '@/components/RouteCard'
+import { RouteForecast } from '@/components/RouteForecast'
 
 interface RoutesPanelProps {
   plan: Plan | null

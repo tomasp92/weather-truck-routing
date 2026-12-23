@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ApiError, createPlan, type FieldErrors } from '../api'
-import type { Plan, TripRequest } from '../types'
-import { useLatestRequest } from './useLatestRequest'
+import { ApiError, createPlan, type FieldErrors } from '@/api'
+import type { Plan, TripRequest } from '@/types'
+import { useLatestRequest } from '@/hooks/useLatestRequest'
 
 /** The current plan, its selected route, and the state of the request behind it. */
 export function useTripPlan() {

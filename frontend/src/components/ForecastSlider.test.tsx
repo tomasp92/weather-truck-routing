@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { ForecastSlider } from './ForecastSlider'
+import { ForecastSlider } from '@/components/ForecastSlider'
 
 function show(status: 'loading' | 'ready' | 'failed') {
   const actions = { onHourChange: vi.fn(), onVisibleChange: vi.fn(), onRetry: vi.fn() }

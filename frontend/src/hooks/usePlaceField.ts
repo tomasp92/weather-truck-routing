@@ -1,7 +1,7 @@
 import type { AutocompleteInputChangeReason } from '@mui/material/Autocomplete'
 import { useState } from 'react'
-import type { Place } from '../types'
-import { usePlaceSearch } from './usePlaceSearch'
+import type { Place } from '@/types'
+import { usePlaceSearch } from '@/hooks/usePlaceSearch'
 
 /** The text of a place field, kept in step with the chosen place and the search. */
 export function usePlaceField(place: Place | null, onChange: (place: Place | null) => void) {

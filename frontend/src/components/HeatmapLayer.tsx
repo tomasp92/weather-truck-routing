@@ -1,5 +1,5 @@
-import { useHeatmapCells } from '../hooks/useHeatmapCells'
-import type { Heatmap } from '../types'
+import { useHeatmapCells } from '@/hooks/useHeatmapCells'
+import type { Heatmap } from '@/types'
 
 interface HeatmapLayerProps {
   heatmap: Heatmap

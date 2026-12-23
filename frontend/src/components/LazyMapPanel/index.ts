@@ -1,1 +1,1 @@
-export { LazyMapPanel } from './LazyMapPanel'
+export { LazyMapPanel } from '@/components/LazyMapPanel/LazyMapPanel'

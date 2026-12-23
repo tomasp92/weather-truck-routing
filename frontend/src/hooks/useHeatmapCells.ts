@@ -1,8 +1,8 @@
 import L from 'leaflet'
 import { useEffect, useRef } from 'react'
 import { useMap } from 'react-leaflet'
-import { RISKS } from '../risk'
-import type { Heatmap, RiskLevel } from '../types'
+import { RISKS } from '@/risk'
+import type { Heatmap, RiskLevel } from '@/types'
 
 const PANE = 'heatmap'
 

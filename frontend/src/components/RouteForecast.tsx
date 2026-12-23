@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import type { Plan, TruckRoute } from '../types'
-import { CheckpointTable } from './CheckpointTable'
+import type { Plan, TruckRoute } from '@/types'
+import { CheckpointTable } from '@/components/CheckpointTable'
 
 interface RouteForecastProps {
   plan: Plan

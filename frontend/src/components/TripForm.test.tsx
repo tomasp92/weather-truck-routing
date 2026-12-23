@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import * as api from '../api'
-import { DENVER } from '../test/fixtures'
-import { TripForm } from './TripForm'
+import * as api from '@/api'
+import { DENVER } from '@/test/fixtures'
+import { TripForm } from '@/components/TripForm'
 
 const SEATTLE = { label: 'Seattle, Washington', lat: 47.6, lon: -122.3, timezone: 'America/Los_Angeles' }
 

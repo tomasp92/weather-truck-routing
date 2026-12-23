@@ -1,4 +1,4 @@
-import type { Checkpoint, Heatmap, Place, Plan, TripRequest, TruckRoute } from '../types'
+import type { Checkpoint, Heatmap, Place, Plan, TripRequest, TruckRoute } from '@/types'
 
 export const CHICAGO: Place = {
   label: 'Chicago, Illinois',

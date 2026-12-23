@@ -1,9 +1,9 @@
 import type { AutocompleteInputChangeReason } from '@mui/material/Autocomplete'
 import { useState } from 'react'
 import { useDebouncedCallback } from 'use-debounce'
-import { searchPlaces } from '../api'
-import type { Place } from '../types'
-import { useLatestRequest } from './useLatestRequest'
+import { searchPlaces } from '@/api'
+import type { Place } from '@/types'
+import { useLatestRequest } from '@/hooks/useLatestRequest'
 
 const SEARCH_DELAY_MS = 250
 const MIN_LENGTH = 2

@@ -1,5 +1,5 @@
 import 'leaflet/dist/leaflet.css'
-import './BaseMap.css'
+import '@/components/BaseMap.css'
 import type { ReactNode } from 'react'
 import { MapContainer, TileLayer } from 'react-leaflet'
 

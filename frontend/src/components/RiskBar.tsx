@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
-import { formatMiles } from '../format'
-import { RISK_LEVELS, RISKS } from '../risk'
-import type { TruckRoute } from '../types'
+import { formatMiles } from '@/format'
+import { RISK_LEVELS, RISKS } from '@/risk'
+import type { TruckRoute } from '@/types'
 
 interface RiskBarProps {
   route: TruckRoute

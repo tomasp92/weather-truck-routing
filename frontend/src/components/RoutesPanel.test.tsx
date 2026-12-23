@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { makeCheckpoint, makePlan, makeRoute } from '../test/fixtures'
-import type { Plan } from '../types'
-import { RoutesPanel } from './RoutesPanel'
+import { makeCheckpoint, makePlan, makeRoute } from '@/test/fixtures'
+import type { Plan } from '@/types'
+import { RoutesPanel } from '@/components/RoutesPanel'
 
 const show = (plan: Plan | null, onSelect = vi.fn()) =>
   render(<RoutesPanel plan={plan} selectedId="route-1" loading={false} onSelect={onSelect} />)

@@ -1,4 +1,4 @@
-import type { RiskLevel, RiskName } from './types'
+import type { RiskLevel, RiskName } from '@/types'
 
 interface RiskStyle {
   name: RiskName

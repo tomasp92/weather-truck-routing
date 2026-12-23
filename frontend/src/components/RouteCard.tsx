@@ -2,9 +2,9 @@ import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Chip from '@mui/material/Chip'
 import Typography from '@mui/material/Typography'
-import { formatDuration, formatMiles, formatTime } from '../format'
-import type { TruckRoute } from '../types'
-import { RiskBar } from './RiskBar'
+import { formatDuration, formatMiles, formatTime } from '@/format'
+import type { TruckRoute } from '@/types'
+import { RiskBar } from '@/components/RiskBar'
 
 interface RouteCardProps {
   route: TruckRoute

@@ -1,9 +1,9 @@
 import { memo } from 'react'
 import { CircleMarker, Polyline, Popup, Tooltip } from 'react-leaflet'
-import { formatTime } from '../format'
-import { useFitRoutes } from '../hooks/useFitRoutes'
-import { RISKS } from '../risk'
-import type { Checkpoint, Plan, TruckRoute } from '../types'
+import { formatTime } from '@/format'
+import { useFitRoutes } from '@/hooks/useFitRoutes'
+import { RISKS } from '@/risk'
+import type { Checkpoint, Plan, TruckRoute } from '@/types'
 
 interface RouteLayersProps {
   plan: Plan

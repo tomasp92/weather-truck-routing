@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { nextFullHour, toLocalInput } from '../format'
-import type { Place, TripRequest } from '../types'
+import { nextFullHour, toLocalInput } from '@/format'
+import type { Place, TripRequest } from '@/types'
 
 const CHICAGO: Place = {
   label: 'Chicago, Illinois',

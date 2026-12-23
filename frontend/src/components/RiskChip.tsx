@@ -1,6 +1,6 @@
 import Chip from '@mui/material/Chip'
-import { RISKS } from '../risk'
-import type { RiskLevel } from '../types'
+import { RISKS } from '@/risk'
+import type { RiskLevel } from '@/types'
 
 interface RiskChipProps {
   level: RiskLevel
