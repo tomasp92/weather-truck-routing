@@ -8,7 +8,7 @@ import { HeatmapLayer } from './HeatmapLayer'
 import { Legend } from './Legend'
 import { RouteLayers } from './RouteLayers'
 
-interface MapPanelProps {
+export interface MapPanelProps {
   plan: Plan | null
   selectedId: string
   onSelect: (id: string) => void

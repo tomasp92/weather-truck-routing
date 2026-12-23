@@ -1,8 +1,8 @@
-import Autocomplete, { type AutocompleteInputChangeReason } from '@mui/material/Autocomplete'
+import Autocomplete from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useState } from 'react'
-import { type PlaceSearchStatus, usePlaceSearch } from '../hooks/usePlaceSearch'
+import { usePlaceField } from '../hooks/usePlaceField'
+import type { PlaceSearchStatus } from '../hooks/usePlaceSearch'
 import type { Place } from '../types'
 
 interface PlaceFieldProps {
@@ -19,17 +19,7 @@ function emptyListMessage(status: PlaceSearchStatus, searching: boolean): string
 }
 
 export function PlaceField({ label, value, error, onChange }: PlaceFieldProps) {
-  const [text, setText] = useState(value?.label ?? '')
-  const { options, status, searching, changeQuery } = usePlaceSearch()
-
-  function changeText(input: string, reason: AutocompleteInputChangeReason) {
-    // MUI asks to empty the text when there is no place. The user is still typing it.
-    if (reason === 'reset') return
-    setText(input)
-    changeQuery(input, reason)
-    // The text no longer names the chosen place, so the form must not send it.
-    if (reason === 'input' && value) onChange(null)
-  }
+  const { text, options, status, searching, changeText } = usePlaceField(value, onChange)
 
   return (
     <Autocomplete

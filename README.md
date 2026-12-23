@@ -2,6 +2,8 @@
 
 Compares three routes for a truck by the weather it will meet on each one, at the time it gets there, and recommends the safest.
 
+**Try it: https://weather-truck-routing-ltpj.onrender.com** (the first visit can take about a minute, because the free server sleeps when nobody uses it)
+
 - **Back end:** Django 5.2 + Django REST Framework
 - **Front end:** React + TypeScript (Vite), Material UI, Leaflet
 - **External services:** all free and without API keys (Valhalla, OSRM, Open-Meteo, US National Weather Service, OpenStreetMap)
