@@ -1,11 +1,11 @@
 import Alert from '@mui/material/Alert'
 import type { Plan } from '../types'
 
-interface Props {
+interface RecommendationProps {
   plan: Plan
 }
 
-export function Recommendation({ plan }: Props) {
+export function Recommendation({ plan }: RecommendationProps) {
   const { route_id: recommendedId, reason } = plan.recommendation
   const recommended = plan.routes.find((route) => route.id === recommendedId)
 

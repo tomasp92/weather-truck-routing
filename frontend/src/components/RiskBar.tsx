@@ -3,12 +3,12 @@ import { formatMiles } from '../format'
 import { RISK_LEVELS, RISKS } from '../risk'
 import type { TruckRoute } from '../types'
 
-interface Props {
+interface RiskBarProps {
   route: TruckRoute
 }
 
 /** Share of the route's miles at each risk level. */
-export function RiskBar({ route }: Props) {
+export function RiskBar({ route }: RiskBarProps) {
   const levels = RISK_LEVELS.map((level) => ({
     ...RISKS[level],
     miles: route.miles_by_risk[RISKS[level].name],

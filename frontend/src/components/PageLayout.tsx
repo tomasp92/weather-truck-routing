@@ -1,13 +1,13 @@
 import Box from '@mui/material/Box'
 import type { ReactNode } from 'react'
 
-interface Props {
+interface PageLayoutProps {
   header: ReactNode
   children: ReactNode
 }
 
 /** Header on top and two columns below: a wide one and a side panel. */
-export function PageLayout({ header, children }: Props) {
+export function PageLayout({ header, children }: PageLayoutProps) {
   return (
     <Box
       sx={{

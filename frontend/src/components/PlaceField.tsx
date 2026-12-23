@@ -4,14 +4,14 @@ import Typography from '@mui/material/Typography'
 import { usePlaceSearch } from '../hooks/usePlaceSearch'
 import type { Place } from '../types'
 
-interface Props {
+interface PlaceFieldProps {
   label: string
   value: Place | null
   error?: string
   onChange: (place: Place | null) => void
 }
 
-export function PlaceField({ label, value, error, onChange }: Props) {
+export function PlaceField({ label, value, error, onChange }: PlaceFieldProps) {
   const { options, status, searching, changeQuery } = usePlaceSearch()
 
   return (

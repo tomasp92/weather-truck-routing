@@ -3,12 +3,12 @@ import Typography from '@mui/material/Typography'
 import type { Plan, TruckRoute } from '../types'
 import { CheckpointTable } from './CheckpointTable'
 
-interface Props {
+interface RouteForecastProps {
   plan: Plan
   route: TruckRoute
 }
 
-export function RouteForecast({ plan, route }: Props) {
+export function RouteForecast({ plan, route }: RouteForecastProps) {
   return (
     <Box>
       <Typography variant="h2" sx={{ mt: 1 }}>
