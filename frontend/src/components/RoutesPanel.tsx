@@ -6,7 +6,7 @@ import { Recommendation } from './Recommendation'
 import { RouteCard } from './RouteCard'
 import { RouteForecast } from './RouteForecast'
 
-interface Props {
+interface RoutesPanelProps {
   plan: Plan | null
   selectedId: string
   loading: boolean
@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** The recommendation, the routes to compare, and the weather along the selected one. */
-export function RoutesPanel({ plan, selectedId, loading, onSelect }: Props) {
+export function RoutesPanel({ plan, selectedId, loading, onSelect }: RoutesPanelProps) {
   const selected = plan?.routes.find((route) => route.id === selectedId)
 
   return (

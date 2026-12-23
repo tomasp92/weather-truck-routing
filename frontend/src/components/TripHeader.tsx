@@ -5,14 +5,14 @@ import type { FieldErrors } from '../api'
 import type { TripRequest } from '../types'
 import { TripForm } from './TripForm'
 
-interface Props {
+interface TripHeaderProps {
   loading: boolean
   error: string
   fieldErrors: FieldErrors
   onSubmit: (trip: TripRequest) => void
 }
 
-export function TripHeader({ loading, error, fieldErrors, onSubmit }: Props) {
+export function TripHeader({ loading, error, fieldErrors, onSubmit }: TripHeaderProps) {
   return (
     <Paper component="header" variant="outlined" sx={{ p: 2 }}>
       <Typography variant="h1" sx={{ mb: 1.5 }}>

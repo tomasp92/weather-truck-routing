@@ -7,7 +7,7 @@ import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import { formatTime } from '../format'
 
-interface Props {
+interface ForecastSliderProps {
   departure: string
   timeZone: string
   hour: number
@@ -30,7 +30,7 @@ export function ForecastSlider({
   onHourChange,
   onVisibleChange,
   onRetry,
-}: Props) {
+}: ForecastSliderProps) {
   const time = formatTime(Date.parse(departure) + hour * HOUR_MS, timeZone)
 
   if (status === 'failed') {

@@ -8,14 +8,14 @@ import { HeatmapLayer } from './HeatmapLayer'
 import { Legend } from './Legend'
 import { RouteLayers } from './RouteLayers'
 
-interface Props {
+interface MapPanelProps {
   plan: Plan | null
   selectedId: string
   onSelect: (id: string) => void
 }
 
 /** The map and its controls. It owns the heatmap, which nothing else uses. */
-export function MapPanel({ plan, selectedId, onSelect }: Props) {
+export function MapPanel({ plan, selectedId, onSelect }: MapPanelProps) {
   const { heatmap, status, visible, hour, setVisible, setHour, retry } = useHeatmap(plan?.id)
 
   return (

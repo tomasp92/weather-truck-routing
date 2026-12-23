@@ -5,14 +5,14 @@ import { useFitRoutes } from '../hooks/useFitRoutes'
 import { RISKS } from '../risk'
 import type { Checkpoint, Plan, TruckRoute } from '../types'
 
-interface Props {
+interface RouteLayersProps {
   plan: Plan
   selectedId: string
   onSelect: (id: string) => void
 }
 
 /** The routes and their checkpoints. Memoized: the slider must not redraw them. */
-export const RouteLayers = memo(function RouteLayers({ plan, selectedId, onSelect }: Props) {
+export const RouteLayers = memo(function RouteLayers({ plan, selectedId, onSelect }: RouteLayersProps) {
   useFitRoutes(plan)
 
   // The selected route goes last, so it is drawn on top.

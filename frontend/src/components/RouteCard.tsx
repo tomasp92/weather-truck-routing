@@ -6,7 +6,7 @@ import { formatDuration, formatMiles, formatTime } from '../format'
 import type { TruckRoute } from '../types'
 import { RiskBar } from './RiskBar'
 
-interface Props {
+interface RouteCardProps {
   route: TruckRoute
   timeZone: string
   recommended: boolean
@@ -14,7 +14,7 @@ interface Props {
   onSelect: (id: string) => void
 }
 
-export function RouteCard({ route, timeZone, recommended, selected, onSelect }: Props) {
+export function RouteCard({ route, timeZone, recommended, selected, onSelect }: RouteCardProps) {
   return (
     <ButtonBase
       onClick={() => onSelect(route.id)}

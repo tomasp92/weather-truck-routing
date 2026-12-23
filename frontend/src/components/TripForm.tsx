@@ -9,7 +9,7 @@ import { useTripForm } from '../hooks/useTripForm'
 import type { TripRequest } from '../types'
 import { PlaceField } from './PlaceField'
 
-interface Props {
+interface TripFormProps {
   loading: boolean
   errors: FieldErrors
   onSubmit: (trip: TripRequest) => void
@@ -18,7 +18,7 @@ interface Props {
 const MAX_LOAD_LB = 80_000
 const INTERVALS = [10, 25, 50]
 
-export function TripForm({ loading, errors, onSubmit }: Props) {
+export function TripForm({ loading, errors, onSubmit }: TripFormProps) {
   const {
     origin,
     destination,
