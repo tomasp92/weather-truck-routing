@@ -62,6 +62,15 @@ def test_gives_up_with_a_clear_error(monkeypatch):
         request_json("GET", "http://x", service="weather")
 
 
+def test_failures_are_logged_without_the_places(answer, caplog):
+    answer(503)
+    with pytest.raises(UpstreamError):
+        Osrm().fetch_routes([A, B], 0)
+    first = caplog.messages[0]
+    assert first == "router.project-osrm.org failed: status 503 (attempt 1 of 2)"
+    assert "40.0" not in caplog.text
+
+
 # --- Valhalla ---------------------------------------------------------------
 
 
