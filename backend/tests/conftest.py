@@ -11,5 +11,5 @@ def isolated(monkeypatch):
         raise AssertionError(f"Unexpected network call: {args}")
 
     monkeypatch.setattr(requests, "request", blocked)
-    monkeypatch.setattr("routing.services.http.time.sleep", lambda _: None)
+    monkeypatch.setattr("routing.adapters.http.time.sleep", lambda _: None)
     cache.clear()

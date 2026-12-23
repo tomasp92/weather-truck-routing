@@ -3,13 +3,15 @@
 from datetime import datetime, timedelta
 from math import cos, radians
 
+from routing.adapters import WEATHER_PROVIDER
+
+from .forecast import get_forecast
 from .geo import MILES_PER_DEGREE, Point
 from .risk import assess
-from .weather_client import get_forecast
 
 HOURS = 48
 CORRIDOR_MILES = 30
-MAX_CELLS = 150  # keeps one heatmap well inside Open-Meteo's free limits
+MAX_CELLS = WEATHER_PROVIDER.points_per_minute // 4
 GRID_SIZES = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5, 2.0)  # degrees of latitude
 
 

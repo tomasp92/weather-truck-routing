@@ -2,17 +2,19 @@
 
 from datetime import UTC, datetime, timedelta
 
+from routing.adapters import WEATHER_PROVIDER
 from routing.exceptions import MissingForecast
 
+from .forecast import get_forecast
 from .geo import Point, simplify
 from .recommendation import RouteSummary, recommend, summarize
 from .risk import Risk, assess
-from .routing_client import Route, get_routes
-from .weather_client import get_forecast
+from .route import Route
+from .route_finder import get_routes
 
 INTERVALS = (10, 25, 50)
-# Open-Meteo's free plan allows 600 locations per minute.
-MAX_CHECKPOINTS = 400
+# Leaves room for the heatmap, which is requested right after the plan.
+MAX_CHECKPOINTS = WEATHER_PROVIDER.points_per_minute * 2 // 3
 
 
 def checkpoint_miles(total: float, interval: int) -> list[float]:

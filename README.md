@@ -41,12 +41,14 @@ Checkpoints show the risk when the truck arrives. The heatmap shows the whole co
 ```
 backend/routing/
   views.py, serializers.py    HTTP and validation
+  adapters/                   one file per external API
+    __init__.py               which provider is used for each need
+    base.py                   what the app expects from each provider
   services/
     risk.py                   thresholds and load rules (pure)
     recommendation.py         route summary and ranking (pure)
-    routing_client.py         Valhalla and OSRM
-    weather_client.py         Open-Meteo, batched and cached
-    geocoding_client.py       place search
+    route.py, route_finder.py a route, and the search for three different ones
+    forecast.py, places.py    weather and place search, cached
     planner.py, heatmap.py    put the pieces together
 frontend/src/
   App.tsx                     the trip plan and the main panels
