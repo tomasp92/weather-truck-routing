@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { MapPanel } from './components/MapPanel'
 import { PageLayout } from './components/PageLayout'
 import { RoutesPanel } from './components/RoutesPanel'
@@ -13,13 +14,17 @@ export default function App() {
         <TripHeader loading={loading} error={error} fieldErrors={fieldErrors} onSubmit={submitTrip} />
       }
     >
-      <MapPanel plan={plan} selectedId={selectedId} onSelect={setSelectedId} />
-      <RoutesPanel
-        plan={plan}
-        selectedId={selectedId}
-        loading={loading}
-        onSelect={setSelectedId}
-      />
+      <ErrorBoundary resetKey={plan?.id}>
+        <MapPanel plan={plan} selectedId={selectedId} onSelect={setSelectedId} />
+      </ErrorBoundary>
+      <ErrorBoundary resetKey={plan?.id}>
+        <RoutesPanel
+          plan={plan}
+          selectedId={selectedId}
+          loading={loading}
+          onSelect={setSelectedId}
+        />
+      </ErrorBoundary>
     </PageLayout>
   )
 }
