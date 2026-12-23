@@ -37,6 +37,7 @@ export function ForecastSlider({
     return (
       <Alert
         severity="warning"
+        sx={{ mt: 1 }}
         action={
           <Button color="inherit" size="small" onClick={onRetry}>
             Try again
@@ -48,7 +49,7 @@ export function ForecastSlider({
     )
   }
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 3 }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 3, mt: 1 }}>
       <Box sx={{ minWidth: 230 }}>
         <FormControlLabel
           control={

@@ -1,38 +1,49 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getHeatmap } from '../api'
 import type { Heatmap } from '../types'
-import { useLatestRequest } from './useLatestRequest'
 
-/** The corridor heatmap, and the hour and visibility chosen for it. */
-export function useHeatmap() {
-  const [heatmap, setHeatmap] = useState<Heatmap | null>(null)
-  const [failed, setFailed] = useState(false)
+/**
+ * Loads the heatmap of a plan, and keeps the hour and visibility chosen for it.
+ *
+ * The result and the hour remember their plan. When the plan changes they stop
+ * matching, so the new one starts loading at hour 0 without resetting anything.
+ */
+export function useHeatmap(planId: string | undefined) {
+  const [result, setResult] = useState<{ planId: string; heatmap: Heatmap | null }>()
+  const [choice, setChoice] = useState<{ planId?: string; hour: number }>({ hour: 0 })
   const [visible, setVisible] = useState(true)
-  const [hour, setHour] = useState(0)
-  const startRequest = useLatestRequest()
+  const [attempt, setAttempt] = useState(1)
 
-  function clearHeatmap() {
-    setHeatmap(null)
-    setFailed(false)
+  useEffect(() => {
+    if (!planId) return
+    const controller = new AbortController()
+    getHeatmap(planId, controller.signal)
+      .then((heatmap) => setResult({ planId, heatmap }))
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ planId, heatmap: null })
+      })
+    return () => controller.abort()
+  }, [planId, attempt])
+
+  function retry() {
+    setResult(undefined)
+    setAttempt(attempt + 1)
   }
 
-  async function loadHeatmap(planId: string) {
-    const signal = startRequest()
-    clearHeatmap()
-    try {
-      setHeatmap(await getHeatmap(planId, signal))
-    } catch {
-      if (!signal.aborted) setFailed(true)
-    }
+  const current = result?.planId === planId ? result : undefined
+  const status: 'loading' | 'ready' | 'failed' = !current
+    ? 'loading'
+    : current.heatmap
+      ? 'ready'
+      : 'failed'
+
+  return {
+    heatmap: current?.heatmap,
+    status,
+    visible,
+    hour: choice.planId === planId ? choice.hour : 0,
+    setVisible,
+    setHour: (hour: number) => setChoice({ planId, hour }),
+    retry,
   }
-
-  /** For a new plan: back to the departure time. A retry keeps the chosen hour. */
-  function startHeatmap(planId: string) {
-    setHour(0)
-    void loadHeatmap(planId)
-  }
-
-  const status: 'loading' | 'ready' | 'failed' = failed ? 'failed' : heatmap ? 'ready' : 'loading'
-
-  return { heatmap, status, visible, hour, setVisible, setHour, startHeatmap, loadHeatmap }
 }

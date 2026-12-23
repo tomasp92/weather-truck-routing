@@ -4,7 +4,7 @@ import type { Plan, TripRequest } from '../types'
 import { useLatestRequest } from './useLatestRequest'
 
 /** The current plan, its selected route, and the state of the request behind it. */
-export function useTripPlan(onPlanned: (plan: Plan) => void) {
+export function useTripPlan() {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [selectedId, setSelectedId] = useState('')
   const [loading, setLoading] = useState(false)
@@ -35,9 +35,7 @@ export function useTripPlan(onPlanned: (plan: Plan) => void) {
     const signal = startRequest()
     startLoading()
     try {
-      const result = await createPlan(trip, signal)
-      showPlan(result)
-      onPlanned(result)
+      showPlan(await createPlan(trip, signal))
     } catch (reason) {
       if (!signal.aborted) showError(reason)
     }
