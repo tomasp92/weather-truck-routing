@@ -9,3 +9,7 @@ services:
     envVars:
       - key: DJANGO_SECRET_KEY
         generateValue: true
+      # Three proxies are in front of the app. Checked in the access log: the
+      # visitor is the third address from the end of X-Forwarded-For.
+      - key: DJANGO_NUM_PROXIES
+        value: "3"
