@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 from math import cos, radians
 
-from routing.adapters import WEATHER_PROVIDER
+from routing import adapters
 
 from .forecast import get_forecast
 from .geo import MILES_PER_DEGREE, Point
@@ -11,12 +11,16 @@ from .risk import assess
 
 HOURS = 48
 CORRIDOR_MILES = 30
-MAX_CELLS = WEATHER_PROVIDER.points_per_minute // 4
 GRID_SIZES = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5, 2.0)  # degrees of latitude
 
 
+def max_cells() -> int:
+    """Leaves room for the plan, which is requested right before the heatmap."""
+    return adapters.WEATHER_PROVIDER.points_per_minute // 4
+
+
 def corridor_grid(routes: list[list[Point]]) -> tuple[list[Point], float, float]:
-    """The finest grid covering the corridor within MAX_CELLS.
+    """The finest grid covering the corridor within max_cells().
 
     Returns the cell centres and the cell height and width in degrees. Columns
     are widened by the latitude so that cells look square on the map.
@@ -33,7 +37,7 @@ def corridor_grid(routes: list[list[Point]]) -> tuple[list[Point], float, float]
             for j in range(-rows, rows + 1)
             if i * i + j * j <= rows * rows
         }
-        if len(near) <= MAX_CELLS:
+        if len(near) <= max_cells():
             break
     centres = [(round(i * height, 4), round(j * width, 4)) for i, j in sorted(near)]
     return centres, height, width

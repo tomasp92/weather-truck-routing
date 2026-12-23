@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from routing.adapters import WEATHER_PROVIDER
+from routing import adapters
 from routing.exceptions import MissingForecast
 
 from .forecast import get_forecast
@@ -13,8 +13,11 @@ from .route import Route
 from .route_finder import get_routes
 
 INTERVALS = (10, 25, 50)
-# Leaves room for the heatmap, which is requested right after the plan.
-MAX_CHECKPOINTS = WEATHER_PROVIDER.points_per_minute * 2 // 3
+
+
+def max_checkpoints() -> int:
+    """Leaves room for the heatmap, which is requested right after the plan."""
+    return adapters.WEATHER_PROVIDER.points_per_minute * 2 // 3
 
 
 def checkpoint_miles(total: float, interval: int) -> list[float]:
@@ -30,7 +33,7 @@ def choose_interval(routes: list[Route], requested: int) -> int:
     """The requested interval, or a wider one if it needs too many forecasts."""
     for interval in INTERVALS:
         count = sum(len(checkpoint_miles(r.miles, interval)) for r in routes)
-        if interval >= requested and count <= MAX_CHECKPOINTS:
+        if interval >= requested and count <= max_checkpoints():
             return interval
     return INTERVALS[-1]
 

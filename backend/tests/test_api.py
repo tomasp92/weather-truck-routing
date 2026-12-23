@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 from routing.exceptions import WeatherBusy
 from routing.models import RoutePlan
 from routing.services import planner
-from routing.services.heatmap import MAX_CELLS, corridor_grid
+from routing.services.heatmap import corridor_grid, max_cells
 from routing.services.planner import checkpoint_miles, choose_interval
 from routing.services.risk import Weather
 from routing.services.route import build_route
@@ -179,6 +179,6 @@ def test_interval_widens_on_very_long_trips():
 def test_grid_stays_within_the_limit_and_covers_the_route():
     coast_to_coast = [(40.0, -120.0), (40.0, -75.0)]
     centres, height, width = corridor_grid([coast_to_coast])
-    assert len(centres) <= MAX_CELLS
+    assert len(centres) <= max_cells()
     for lon in range(-120, -74):
         assert any(abs(40 - c[0]) <= height and abs(lon - c[1]) <= width for c in centres)
