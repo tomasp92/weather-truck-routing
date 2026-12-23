@@ -1,6 +1,4 @@
 import '@fontsource-variable/public-sans'
-import 'leaflet/dist/leaflet.css'
-import './map.css'
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 import { StrictMode } from 'react'

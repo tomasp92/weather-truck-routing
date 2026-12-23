@@ -9,6 +9,7 @@ from routing import adapters
 from routing.adapters.base import Hours
 
 from .geo import Point
+from .quota import reserve
 from .risk import Weather
 
 CACHE_SECONDS = 30 * 60
@@ -68,6 +69,7 @@ def get_forecast(points: list[Point], start: datetime, end: datetime) -> Forecas
     batches = [missing[i : i + size] for i in range(0, len(missing), size)]
 
     if batches:
+        reserve(len(missing), provider.points_per_minute)
         with ThreadPoolExecutor(max_workers=3) as pool:
             results = pool.map(lambda batch: provider.fetch_hours(batch, first, last), batches)
             for batch, places in zip(batches, results):

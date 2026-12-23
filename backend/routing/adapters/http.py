@@ -2,6 +2,8 @@
 
 import logging
 import time
+from http.cookiejar import DefaultCookiePolicy
+from threading import Lock
 from urllib.parse import urlsplit
 
 import requests
@@ -13,18 +15,48 @@ logger = logging.getLogger(__name__)
 HEADERS = {"User-Agent": "weather-truck-routing-demo"}
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 
+# Keeps connections open between requests: opening one takes about half a second.
+# Threads share it, so it holds no state of its own, such as cookies.
+session = requests.Session()
+session.headers.update(HEADERS)
+session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+
+_turn_lock = Lock()
+_next_turn: dict[str, float] = {}
+
+
+def _wait_turn(host: str, interval: float) -> None:
+    """Start requests to a host at least `interval` seconds apart."""
+    with _turn_lock:
+        now = time.monotonic()
+        turn = max(now, _next_turn.get(host, 0))
+        _next_turn[host] = turn + interval
+    if turn > now:
+        time.sleep(turn - now)
+
 
 def request_json(
-    method: str, url: str, *, service: str, attempts: int = 3, timeout: float = 25, **kwargs
+    method: str,
+    url: str,
+    *,
+    service: str,
+    attempts: int = 3,
+    timeout: float = 25,
+    interval: float = 0,
+    **kwargs,
 ) -> tuple[int, dict | list]:
-    """Return (status, body). Raise UpstreamError once retries run out."""
+    """Return (status, body). Raise UpstreamError once retries run out.
+
+    `interval` is the shortest time the service allows between requests.
+    """
     # Only the host: the rest of the URL has the user's places.
     host = urlsplit(url).hostname
     for attempt in range(attempts):
         if attempt:
             time.sleep(attempt)
+        _wait_turn(host, interval)
         try:
-            response = requests.request(method, url, headers=HEADERS, timeout=timeout, **kwargs)
+            response = session.request(method, url, timeout=timeout, **kwargs)
             if response.status_code not in RETRY_STATUSES:
                 body = response.json()
                 if response.status_code >= 400:

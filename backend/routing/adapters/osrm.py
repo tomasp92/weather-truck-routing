@@ -1,11 +1,12 @@
 """Car routes from OSRM's public server. Free, no key, no distance limit."""
 
-from routing.services.geo import Point
+from routing.services.geo import Point, decode_polyline
 from routing.services.route import Route, build_route
 
 from .http import request_json
 
 URL = "https://router.project-osrm.org/route/v1/driving/"
+INTERVAL = 1  # a shared demo server, so one request per second at most
 METERS_PER_MILE = 1609.344
 
 
@@ -17,18 +18,20 @@ class Osrm:
         path = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in stops)
         params = {
             "overview": "full",
-            "geometries": "geojson",
+            "geometries": "polyline6",  # half the size of GeoJSON
             "annotations": "duration,distance",
             "alternatives": alternatives or "false",
             "continue_straight": "true",
         }
-        status, data = request_json("GET", URL + path, service="routing", attempts=2, params=params)
+        status, data = request_json(
+            "GET", URL + path, service="routing", attempts=2, interval=INTERVAL, params=params
+        )
         if status != 200 or data.get("code") != "Ok":
             return []
         return [self._route(item) for item in data["routes"]]
 
     def _route(self, item: dict) -> Route:
-        points = [(lat, lon) for lon, lat in item["geometry"]["coordinates"]]
+        points = decode_polyline(item["geometry"])
         annotations = [leg["annotation"] for leg in item["legs"]]
         segments = [
             (meters / METERS_PER_MILE, seconds)

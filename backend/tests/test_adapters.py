@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 import requests
 
-from routing.adapters.http import request_json
+from routing.adapters.http import request_json, session
 from routing.adapters.open_meteo_places import OpenMeteoPlaces
 from routing.adapters.open_meteo_weather import OpenMeteoWeather
 from routing.adapters.osrm import Osrm
@@ -34,7 +34,7 @@ def answer(monkeypatch):
             calls.append({"method": method, "url": url, **kwargs})
             return FakeResponse(status, body)
 
-        monkeypatch.setattr(requests, "request", fake)
+        monkeypatch.setattr(session, "request", fake)
         return calls
 
     return set_answer
@@ -52,12 +52,12 @@ def test_retries_and_then_succeeds(monkeypatch):
             raise answer
         return answer
 
-    monkeypatch.setattr(requests, "request", fake)
+    monkeypatch.setattr(session, "request", fake)
     assert request_json("GET", "http://x", service="test") == (200, {"ok": 1})
 
 
 def test_gives_up_with_a_clear_error(monkeypatch):
-    monkeypatch.setattr(requests, "request", lambda *a, **k: FakeResponse(429))
+    monkeypatch.setattr(session, "request", lambda *a, **k: FakeResponse(429))
     with pytest.raises(UpstreamError, match="weather"):
         request_json("GET", "http://x", service="weather")
 
@@ -69,6 +69,18 @@ def test_failures_are_logged_without_the_places(answer, caplog):
     first = caplog.messages[0]
     assert first == "router.project-osrm.org failed: status 503 (attempt 1 of 2)"
     assert "40.0" not in caplog.text
+
+
+def test_requests_to_a_limited_host_are_spaced(answer, monkeypatch):
+    clock, waits = [100.0], []
+    monkeypatch.setattr("routing.adapters.http.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("routing.adapters.http.time.sleep", waits.append)
+    answer(200, {})
+    request_json("GET", "http://limited", service="test", interval=1)
+    clock[0] += 0.4
+    request_json("GET", "http://limited", service="test", interval=1)
+    request_json("GET", "http://another", service="test")
+    assert waits == [pytest.approx(0.6)]
 
 
 # --- Valhalla ---------------------------------------------------------------
@@ -123,7 +135,7 @@ def test_valhalla_without_a_route(answer):
 
 def test_osrm_routes(answer):
     route = {
-        "geometry": {"coordinates": [[-100, 40], [-99, 40], [-98, 40]]},
+        "geometry": encode([A, VIA, B]),
         "legs": [{"annotation": {"distance": [80467.2, 80467.2], "duration": [3600, 7200]}}],
     }
     calls = answer(200, {"code": "Ok", "routes": [route]})
@@ -189,5 +201,5 @@ def test_geocoding_keeps_only_populated_places(monkeypatch):
         base | {"name": "Chicago", "admin1": "Illinois", "feature_code": "PPLA2"},
         base | {"name": "Chicago Airport", "admin1": "Illinois", "feature_code": "AIRP"},
     ]
-    monkeypatch.setattr(requests, "request", lambda *a, **k: FakeResponse(200, {"results": results}))
+    monkeypatch.setattr(session, "request", lambda *a, **k: FakeResponse(200, {"results": results}))
     assert [p["label"] for p in OpenMeteoPlaces().search("chicago")] == ["Chicago, Illinois"]

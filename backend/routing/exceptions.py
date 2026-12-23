@@ -20,6 +20,16 @@ class MissingForecast(APIException):
     default_detail = "The forecast is incomplete for this trip. Try another departure time."
 
 
+class WeatherBusy(APIException):
+    """Our share of the free weather quota is used up for now."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
+    def __init__(self, wait: int):
+        super().__init__(f"The free weather service is at its limit. Try again in {wait} seconds.")
+        self.wait = wait  # DRF turns it into the Retry-After header
+
+
 def exception_handler(exc, context):
     """Give every error the same shape: {"detail": str, "errors"?: {...}}."""
     response = drf_handler(exc, context)

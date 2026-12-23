@@ -6,6 +6,7 @@ from routing.services.route import Route, build_route
 from .http import request_json
 
 URL = "https://valhalla1.openstreetmap.de/route"
+INTERVAL = 1  # its terms of use allow one request per second
 
 
 class Valhalla:
@@ -19,7 +20,9 @@ class Valhalla:
         if alternatives:
             body["alternates"] = alternatives
 
-        status, data = request_json("POST", URL, service="routing", attempts=2, json=body)
+        status, data = request_json(
+            "POST", URL, service="routing", attempts=2, interval=INTERVAL, json=body
+        )
         if status != 200:
             return []
         trips = [data["trip"], *(a["trip"] for a in data.get("alternates", []))]
