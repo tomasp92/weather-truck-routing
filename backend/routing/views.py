@@ -5,8 +5,8 @@ from rest_framework.response import Response
 
 from .models import RoutePlan
 from .serializers import PlanRequestSerializer
-from .services.geocoding_client import search_places
 from .services.heatmap import build_heatmap
+from .services.places import search_places
 from .services.planner import build_plan
 
 

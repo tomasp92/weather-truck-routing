@@ -1,0 +1,184 @@
+"""Each adapter turns its provider's format into the app's own."""
+
+from datetime import date
+
+import pytest
+import requests
+
+from routing.adapters.http import request_json
+from routing.adapters.open_meteo_places import OpenMeteoPlaces
+from routing.adapters.open_meteo_weather import OpenMeteoWeather
+from routing.adapters.osrm import Osrm
+from routing.adapters.valhalla import Valhalla
+from routing.exceptions import UpstreamError
+
+A, VIA, B = (40.0, -100.0), (40.0, -99.0), (40.0, -98.0)
+
+
+class FakeResponse:
+    def __init__(self, status, body=None):
+        self.status_code, self._body = status, body
+
+    def json(self):
+        return self._body
+
+
+@pytest.fixture
+def answer(monkeypatch):
+    """Sets the provider's answer. Returns the list of requests it received."""
+
+    def set_answer(status, body=None):
+        calls = []
+
+        def fake(method, url, **kwargs):
+            calls.append({"method": method, "url": url, **kwargs})
+            return FakeResponse(status, body)
+
+        monkeypatch.setattr(requests, "request", fake)
+        return calls
+
+    return set_answer
+
+
+# --- HTTP -------------------------------------------------------------------
+
+
+def test_retries_and_then_succeeds(monkeypatch):
+    answers = [FakeResponse(503), requests.ConnectionError(), FakeResponse(200, {"ok": 1})]
+
+    def fake(*args, **kwargs):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(requests, "request", fake)
+    assert request_json("GET", "http://x", service="test") == (200, {"ok": 1})
+
+
+def test_gives_up_with_a_clear_error(monkeypatch):
+    monkeypatch.setattr(requests, "request", lambda *a, **k: FakeResponse(429))
+    with pytest.raises(UpstreamError, match="weather"):
+        request_json("GET", "http://x", service="weather")
+
+
+# --- Valhalla ---------------------------------------------------------------
+
+
+def encode(points):
+    """The opposite of decode_polyline, with 6 decimals."""
+    text, previous = "", (0, 0)
+    for point in points:
+        current = tuple(round(value * 1e6) for value in point)
+        for now, before in zip(current, previous):
+            value = (now - before) << 1
+            value = ~value if value < 0 else value
+            while value >= 0x20:
+                text += chr((0x20 | (value & 0x1F)) + 63)
+                value >>= 5
+            text += chr(value + 63)
+        previous = current
+    return text
+
+
+def valhalla_trip(seconds):
+    maneuvers = [{"length": 60, "time": seconds}, {"length": 45, "time": seconds}]
+    return {"legs": [{"shape": encode([A, VIA, B]), "maneuvers": maneuvers}]}
+
+
+def test_valhalla_routes(answer):
+    calls = answer(200, {"trip": valhalla_trip(3600), "alternates": [{"trip": valhalla_trip(4000)}]})
+    routes = Valhalla().fetch_routes([A, B], 2)
+    assert [r.duration_s for r in routes] == [7200, 8000]
+    assert routes[0].miles == pytest.approx(105)
+    assert routes[0].position_at(105) == pytest.approx(B)
+    assert routes[0].provider == "Valhalla (truck)"
+    assert calls[0]["json"]["costing"] == "truck"
+    assert calls[0]["json"]["alternates"] == 2
+
+
+def test_valhalla_drives_through_detour_points(answer):
+    calls = answer(200, {"trip": valhalla_trip(3600)})
+    Valhalla().fetch_routes([A, VIA, B], 0)
+    types = [location.get("type") for location in calls[0]["json"]["locations"]]
+    assert types == [None, "through", None]
+
+
+def test_valhalla_without_a_route(answer):
+    answer(400, {"error": "No path could be found for input"})
+    assert Valhalla().fetch_routes([A, B], 2) == []
+
+
+# --- OSRM -------------------------------------------------------------------
+
+
+def test_osrm_routes(answer):
+    route = {
+        "geometry": {"coordinates": [[-100, 40], [-99, 40], [-98, 40]]},
+        "legs": [{"annotation": {"distance": [80467.2, 80467.2], "duration": [3600, 7200]}}],
+    }
+    calls = answer(200, {"code": "Ok", "routes": [route]})
+    (result,) = Osrm().fetch_routes([A, B], 2)
+    assert result.miles == pytest.approx(100)
+    assert result.seconds_at(50) == pytest.approx(3600)
+    assert result.position_at(100) == pytest.approx(B)
+    # OSRM wants the longitude first.
+    assert calls[0]["url"].endswith("-100.00000,40.00000;-98.00000,40.00000")
+
+
+def test_osrm_without_a_route(answer):
+    answer(200, {"code": "NoRoute"})
+    assert Osrm().fetch_routes([A, B], 2) == []
+
+
+# --- Open-Meteo weather -----------------------------------------------------
+
+DAY = date(2026, 12, 24)
+
+
+def hourly(**changes):
+    values = {
+        "time": [0],
+        "wind_speed_10m": [20],
+        "wind_gusts_10m": [30],
+        "rain": [0.1],
+        "showers": [0.05],
+        "snowfall": [0.2],
+    }
+    return {"hourly": values | changes}
+
+
+def test_weather_units_and_values(answer):
+    calls = answer(200, [hourly(), hourly(wind_speed_10m=[25])])
+    first, second = OpenMeteoWeather().fetch_hours([A, B], DAY, DAY)
+    assert (first[0].wind_mph, first[0].gust_mph, first[0].snow_in) == (20, 30, 0.2)
+    assert first[0].rain_in == pytest.approx(0.15)  # includes the showers
+    assert second[0].wind_mph == 25
+    assert calls[0]["params"]["latitude"] == "40.0,40.0"
+    assert calls[0]["params"]["wind_speed_unit"] == "mph"
+    assert calls[0]["params"]["precipitation_unit"] == "inch"
+
+
+def test_weather_of_a_single_point_and_missing_values(answer):
+    answer(200, hourly(rain=[None], showers=[None]))
+    (hours,) = OpenMeteoWeather().fetch_hours([A], DAY, DAY)
+    assert hours[0].rain_in is None
+
+
+def test_weather_rejected(answer):
+    answer(400, {"error": True})
+    with pytest.raises(UpstreamError):
+        OpenMeteoWeather().fetch_hours([A], DAY, DAY)
+
+
+# --- Open-Meteo places ------------------------------------------------------
+
+
+def test_geocoding_keeps_only_populated_places(monkeypatch):
+    base = {"latitude": 41.85, "longitude": -87.65, "timezone": "America/Chicago"}
+    results = [
+        base | {"name": "Chicago", "admin1": "Illinois", "feature_code": "PPLA2"},
+        base | {"name": "Chicago Airport", "admin1": "Illinois", "feature_code": "AIRP"},
+    ]
+    monkeypatch.setattr(requests, "request", lambda *a, **k: FakeResponse(200, {"results": results}))
+    assert [p["label"] for p in OpenMeteoPlaces().search("chicago")] == ["Chicago, Illinois"]

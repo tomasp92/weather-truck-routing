@@ -1,0 +1,168 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from routing import adapters
+from routing.adapters.base import HourlyWeather
+from routing.exceptions import NoRouteFound, UpstreamError
+from routing.services.forecast import get_forecast
+from routing.services.places import search_places
+from routing.services.route import build_route
+from routing.services.route_finder import get_routes, is_different
+
+ORIGIN, DESTINATION = (40.0, -100.0), (40.0, -95.0)
+
+
+class FakeRouting:
+    name = "fake"
+
+    def __init__(self, fetch, max_miles=None):
+        self.fetch_routes, self.max_miles = fetch, max_miles
+
+
+@pytest.fixture
+def use_routing(monkeypatch):
+    return lambda *providers: monkeypatch.setattr(adapters, "ROUTING_PROVIDERS", providers)
+
+
+def straight(bulge=0.0, hours=5.0):
+    """A route that leaves the straight line by `bulge` degrees."""
+    points = [ORIGIN, (40 + bulge, -99.0), (40 + bulge, -96.0), DESTINATION]
+    return build_route(points, [(265, hours * 3600)], "fake")
+
+
+# --- Routing ----------------------------------------------------------------
+
+
+def test_eta_follows_the_speed_of_each_segment():
+    # 50 miles in 1 h, then 50 miles in 2 h.
+    route = build_route([ORIGIN, DESTINATION], [(50, 3600), (50, 7200)], "fake")
+    assert route.seconds_at(25) == 1800
+    assert route.seconds_at(75) == 7200
+    assert route.duration_s == 10800
+    assert route.miles == pytest.approx(100)
+    assert route.position_at(50)[1] == pytest.approx(-97.5)
+    assert route.position_at(0) == ORIGIN
+    assert route.position_at(100) == pytest.approx(DESTINATION)
+
+
+def test_is_different():
+    assert not is_different(straight(0.01), straight())
+    assert is_different(straight(0.5), straight())
+
+
+def test_missing_alternatives_are_filled_with_detours(use_routing):
+    calls = []
+
+    def fetch(stops, alternatives):
+        calls.append(stops)
+        if len(stops) == 2:
+            return [straight()]
+        # The first detour is the same road, so it has to be skipped.
+        return [straight({2: 0.01, 3: 0.5, 4: -0.5}[len(calls)], hours=6)]
+
+    use_routing(FakeRouting(fetch))
+    routes = get_routes(ORIGIN, DESTINATION)
+    assert len(routes) == 3
+    assert len(calls) == 4
+    assert routes[0].duration_s < routes[1].duration_s
+
+
+def test_falls_back_to_the_next_provider(use_routing):
+    def broken(*args):
+        raise UpstreamError()
+
+    routes = [straight(0.5, 7), straight(0, 5), straight(-0.5, 6)]
+    use_routing(FakeRouting(broken), FakeRouting(lambda *a: routes))
+    assert [r.duration_s / 3600 for r in get_routes(ORIGIN, DESTINATION)] == [5, 6, 7]
+
+
+def test_long_trips_skip_providers_that_reject_them(use_routing):
+    routes = [straight(0), straight(0.5), straight(-0.5)]
+    limited = FakeRouting(lambda *a: pytest.fail("called"), max_miles=880)
+    use_routing(limited, FakeRouting(lambda *a: routes))
+    assert len(get_routes((40.7, -74.0), (34.0, -118.2))) == 3
+
+
+def test_no_route(use_routing):
+    use_routing(FakeRouting(lambda *a: []), FakeRouting(lambda *a: []))
+    with pytest.raises(NoRouteFound):
+        get_routes(ORIGIN, DESTINATION)
+
+
+# --- Weather ----------------------------------------------------------------
+
+NOON = datetime(2026, 12, 24, 12, tzinfo=UTC)
+
+
+class FakeWeather:
+    """Each hour's wind is the hour of the day; its rain is a tenth of that."""
+
+    batch_size = 100
+
+    def __init__(self):
+        self.calls = []
+
+    def fetch_hours(self, points, start, end):
+        self.calls.append(points)
+        midnight = datetime(start.year, start.month, start.day, tzinfo=UTC)
+        times = [midnight + timedelta(hours=h) for h in range(((end - start).days + 1) * 24)]
+        hours = {
+            int(t.timestamp()): HourlyWeather(t.hour, t.hour * 2, t.hour / 10, 0) for t in times
+        }
+        return [hours for _ in points]
+
+
+@pytest.fixture
+def weather(monkeypatch):
+    fake = FakeWeather()
+    monkeypatch.setattr(adapters, "WEATHER_PROVIDER", fake)
+    return fake
+
+
+def test_weather_uses_the_right_hours(weather):
+    forecast = get_forecast([(40, -100)], NOON, NOON + timedelta(hours=3))
+
+    early = forecast.at((40, -100), NOON + timedelta(minutes=20))
+    assert early.wind_mph == 12  # nearest hour
+    assert early.rain_in_h == pytest.approx(1.3)  # hour ending at 13:00
+
+    late = forecast.at((40, -100), NOON + timedelta(minutes=40))
+    assert late.wind_mph == 13
+    assert late.rain_in_h == pytest.approx(1.3)
+
+
+def test_weather_outside_the_forecast_is_none(weather):
+    forecast = get_forecast([(40, -100)], NOON, NOON)
+    assert forecast.at((40, -100), NOON + timedelta(days=5)) is None
+    assert forecast.at((10, 10), NOON) is None
+
+
+def test_weather_is_batched_and_cached(weather):
+    points = [(30 + i / 10, -100) for i in range(150)]
+
+    get_forecast(points, NOON, NOON)
+    assert sorted(len(points) for points in weather.calls) == [50, 100]
+
+    get_forecast(points, NOON, NOON)
+    # Two points of the same 0.1 degree cell need one location only.
+    get_forecast([(50, -90), (50.01, -90.01)], NOON, NOON)
+    assert len(weather.calls) == 3
+    assert weather.calls[-1] == [(50, -90)]
+
+
+# --- Places -----------------------------------------------------------------
+
+
+def test_places_are_cached(monkeypatch):
+    class FakePlaces:
+        queries = []
+
+        def search(self, query):
+            self.queries.append(query)
+            return []
+
+    monkeypatch.setattr(adapters, "PLACE_PROVIDER", FakePlaces())
+    search_places("New  York")
+    search_places("new york")
+    assert FakePlaces.queries == ["new york"]

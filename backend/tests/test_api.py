@@ -9,7 +9,7 @@ from routing.services import planner
 from routing.services.heatmap import MAX_CELLS, corridor_grid
 from routing.services.planner import checkpoint_miles, choose_interval
 from routing.services.risk import Weather
-from routing.services.routing_client import build_route
+from routing.services.route import build_route
 
 pytestmark = pytest.mark.django_db
 CHICAGO_TZ = ZoneInfo("America/Chicago")
