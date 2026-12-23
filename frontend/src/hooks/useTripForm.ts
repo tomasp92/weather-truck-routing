@@ -23,6 +23,7 @@ export function useTripForm() {
   const [departureEdited, setDepartureEdited] = useState(false)
   const [load, setLoad] = useState('42000')
   const [intervalMiles, setIntervalMiles] = useState(25)
+  const [submitAttempted, setSubmitAttempted] = useState(false)
 
   function changeOrigin(place: Place | null) {
     setOrigin(place)
@@ -35,8 +36,9 @@ export function useTripForm() {
     setDepartureEdited(true)
   }
 
-  /** The request for the API, or null while a place is missing. */
+  /** The request for the API, or null (and the error is shown) if a place is missing. */
   function buildTrip(): TripRequest | null {
+    setSubmitAttempted(true)
     if (!origin || !destination) return null
     return {
       origin,
@@ -47,12 +49,17 @@ export function useTripForm() {
     }
   }
 
+  const placeError = (place: Place | null) =>
+    submitAttempted && !place ? 'Choose a city from the list.' : undefined
+
   return {
     origin,
     destination,
     departure,
     load,
     intervalMiles,
+    originError: placeError(origin),
+    destinationError: placeError(destination),
     changeOrigin,
     changeDeparture,
     setDestination,
