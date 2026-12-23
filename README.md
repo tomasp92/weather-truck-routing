@@ -93,3 +93,5 @@ One container serves the API and the built front end, so CORS is not needed.
 docker build -t truck-routing .
 docker run -p 8000:8000 -e DJANGO_SECRET_KEY=change-me -e DJANGO_ALLOWED_HOSTS=localhost truck-routing
 ```
+
+The API limits requests per IP address. Behind a proxy or load balancer, set `DJANGO_NUM_PROXIES` to how many there are; otherwise all users count as one.

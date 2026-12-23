@@ -127,6 +127,21 @@ def test_heatmap_errors():
     assert get("/api/routes/heatmap/", {"plan_id": unknown}).status_code == 404
 
 
+def test_too_many_plans_from_one_address(upstream):
+    for _ in range(10):
+        assert post(payload()).status_code == 201
+    response = post(payload())
+    assert response.status_code == 429
+    assert "throttled" in response.json()["detail"]
+
+    # A made-up header does not get around the limit. Another address is free.
+    send = lambda **extra: APIClient().post(  # noqa: E731
+        "/api/routes/plan/", payload(), format="json", **extra
+    )
+    assert send(HTTP_X_FORWARDED_FOR="1.2.3.4").status_code == 429
+    assert send(REMOTE_ADDR="5.6.7.8").status_code == 201
+
+
 def test_checkpoint_miles():
     assert checkpoint_miles(60, 25) == [0, 25, 50, 60]
     assert checkpoint_miles(52, 25) == [0, 25, 52]  # 50 would sit on the destination

@@ -5,6 +5,7 @@ comparable.
 """
 
 import hashlib
+import logging
 
 from django.core.cache import cache
 
@@ -14,6 +15,8 @@ from routing.exceptions import NoRouteFound, UpstreamError
 
 from .geo import Point, haversine, offset_midpoint
 from .route import Route
+
+logger = logging.getLogger(__name__)
 
 ROUTE_COUNT = 3
 CACHE_SECONDS = 24 * 3600
@@ -71,6 +74,7 @@ def get_routes(origin: Point, destination: Point) -> list[Route]:
         try:
             routes = _three_routes(provider, origin, destination)
         except UpstreamError as error:
+            logger.warning("%s is down, trying the next provider", provider.name)
             failure = error
             continue
         if len(routes) > len(best):

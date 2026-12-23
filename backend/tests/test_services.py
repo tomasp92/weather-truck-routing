@@ -68,13 +68,14 @@ def test_missing_alternatives_are_filled_with_detours(use_routing):
     assert routes[0].duration_s < routes[1].duration_s
 
 
-def test_falls_back_to_the_next_provider(use_routing):
+def test_falls_back_to_the_next_provider(use_routing, caplog):
     def broken(*args):
         raise UpstreamError()
 
     routes = [straight(0.5, 7), straight(0, 5), straight(-0.5, 6)]
     use_routing(FakeRouting(broken), FakeRouting(lambda *a: routes))
     assert [r.duration_s / 3600 for r in get_routes(ORIGIN, DESTINATION)] == [5, 6, 7]
+    assert "fake is down" in caplog.text
 
 
 def test_long_trips_skip_providers_that_reject_them(use_routing):
