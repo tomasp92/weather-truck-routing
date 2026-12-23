@@ -134,6 +134,12 @@ def test_plans_older_than_a_day_are_deleted(upstream):
     assert RoutePlan.objects.filter(id=recent_id).exists()
 
 
+def test_other_sites_are_told_which_site_sends_the_request():
+    # Without it, OpenStreetMap answers "Access blocked" instead of the map.
+    response = APIClient().get("/api/geocode/")
+    assert response["Referrer-Policy"] == "strict-origin-when-cross-origin"
+
+
 def test_heatmap_errors():
     get = APIClient().get
     assert get("/api/routes/heatmap/", {"plan_id": "nope"}).status_code == 400

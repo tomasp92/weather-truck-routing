@@ -42,6 +42,10 @@ CACHES = {
     }
 }
 
+# OpenStreetMap blocks the map unless it is told which site asks for it, and
+# Django's default ("same-origin") hides that from other sites.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 USE_TZ = True
 TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
