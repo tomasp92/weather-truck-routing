@@ -55,6 +55,30 @@ class Forecast:
         )
 
 
+def _fetch_and_cache(cells: list[Cell], days: list[date]) -> dict[str, Hours]:
+    """The hours of each cell and day, by cache key.
+
+    Each batch is cached on its own: if another one fails, trying again does not
+    spend the weather quota on this one.
+    """
+    hours_by_cell = adapters.WEATHER_PROVIDER.fetch_hours(cells, days[0], days[-1])
+    hours_by_key = {
+        _key(cell, day): _hours_of_day(hours, day)
+        for cell, hours in zip(cells, hours_by_cell, strict=True)
+        for day in days
+    }
+    cache.set_many(hours_by_key, CACHE_SECONDS)
+    return hours_by_key
+
+
+def _hours_of_day(hours: Hours, day: date) -> Hours:
+    return {
+        timestamp: weather
+        for timestamp, weather in hours.items()
+        if datetime.fromtimestamp(timestamp, UTC).date() == day
+    }
+
+
 def get_forecast(points: list[Point], start: datetime, end: datetime) -> Forecast:
     # One extra hour because Forecast.at() may need the hour that ends after `end`.
     first = start.astimezone(UTC).date()
@@ -71,17 +95,8 @@ def get_forecast(points: list[Point], start: datetime, end: datetime) -> Forecas
     if batches:
         reserve(len(missing), provider.points_per_minute)
         with ThreadPoolExecutor(max_workers=3) as pool:
-            results = pool.map(lambda batch: provider.fetch_hours(batch, first, last), batches)
-            for batch, places in zip(batches, results):
-                for cell, hours in zip(batch, places, strict=True):
-                    for day in days:
-                        cached[_key(cell, day)] = {
-                            t: row
-                            for t, row in hours.items()
-                            if datetime.fromtimestamp(t, UTC).date() == day
-                        }
-        fresh = {_key(c, day): cached[_key(c, day)] for c in missing for day in days}
-        cache.set_many(fresh, CACHE_SECONDS)
+            for hours_by_key in pool.map(lambda batch: _fetch_and_cache(batch, days), batches):
+                cached |= hours_by_key
 
     by_cell: dict[Cell, Hours] = {}
     for cell in cells:

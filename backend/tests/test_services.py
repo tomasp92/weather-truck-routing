@@ -209,6 +209,24 @@ def test_weather_quota(weather, monkeypatch):
     ask(32, 100)
 
 
+def test_a_failed_batch_does_not_waste_the_others(weather, monkeypatch):
+    fetch_hours = weather.fetch_hours
+
+    def fail_on_the_last_batch(points, start, end):
+        if len(points) < weather.batch_size:
+            raise UpstreamError()
+        return fetch_hours(points, start, end)
+
+    points = [(30 + i / 10, -100) for i in range(280)]
+    monkeypatch.setattr(weather, "fetch_hours", fail_on_the_last_batch)
+    with pytest.raises(UpstreamError):
+        get_forecast(points, NOON, NOON)
+
+    monkeypatch.setattr(weather, "fetch_hours", fetch_hours)
+    get_forecast(points, NOON, NOON)
+    assert sorted(len(points) for points in weather.calls) == [80, 100, 100]
+
+
 # --- Places -----------------------------------------------------------------
 
 
