@@ -135,7 +135,7 @@ def test_valhalla_without_a_route(answer):
 
 def test_osrm_routes(answer):
     route = {
-        "geometry": {"coordinates": [[-100, 40], [-99, 40], [-98, 40]]},
+        "geometry": encode([A, VIA, B]),
         "legs": [{"annotation": {"distance": [80467.2, 80467.2], "duration": [3600, 7200]}}],
     }
     calls = answer(200, {"code": "Ok", "routes": [route]})
