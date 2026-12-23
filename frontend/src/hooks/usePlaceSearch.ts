@@ -8,11 +8,13 @@ import { useLatestRequest } from './useLatestRequest'
 const SEARCH_DELAY_MS = 250
 const MIN_LENGTH = 2
 
+export type PlaceSearchStatus = 'idle' | 'loading' | 'failed'
+
 /** Searches places as the user types. */
 export function usePlaceSearch() {
   const [query, setQuery] = useState('')
   const [options, setOptions] = useState<Place[]>([])
-  const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>('idle')
+  const [status, setStatus] = useState<PlaceSearchStatus>('idle')
   const startRequest = useLatestRequest()
 
   function showOptions(places: Place[]) {
@@ -22,7 +24,6 @@ export function usePlaceSearch() {
 
   const search = useDebouncedCallback(async (text: string) => {
     const signal = startRequest()
-    setStatus('loading')
     try {
       showOptions(await searchPlaces(text, signal))
     } catch {
@@ -34,8 +35,14 @@ export function usePlaceSearch() {
     // The text also changes when an option is chosen. That is not a search.
     const text = reason === 'input' ? input.trim() : ''
     setQuery(text)
-    if (text.length >= MIN_LENGTH) void search(text)
-    else search.cancel()
+    if (text.length >= MIN_LENGTH) {
+      // From the first letter, or the pause before the search looks like "no results".
+      setStatus('loading')
+      void search(text)
+    } else {
+      setStatus('idle')
+      search.cancel()
+    }
   }
 
   const searching = query.length >= MIN_LENGTH

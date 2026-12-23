@@ -19,7 +19,14 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     if (init?.signal?.aborted) throw error
     throw new ApiError('Could not reach the server. Check your connection and try again.')
   }
-  const body = await response.json().catch(() => null)
+  const body = await response.json().catch(() => {
+    // Cancelled while the body was arriving: there is no answer to show.
+    init?.signal?.throwIfAborted()
+    return null
+  })
+  if (response.ok && body === null) {
+    throw new ApiError('The answer of the server was incomplete. Please try again.')
+  }
   if (!response.ok) {
     const fields = Object.fromEntries(
       Object.entries(body?.errors ?? {}).map(([field, value]) => [field, firstMessage(value)]),

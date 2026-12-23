@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatDuration, formatTime, nextFullHour, toLocalInput } from './format'
+import { formatDuration, formatTime, formatWeekdayAndTime, nextFullHour, toLocalInput } from './format'
 
 const NOON_UTC = new Date('2026-12-24T12:30:00Z')
 
@@ -13,6 +13,10 @@ test('times are shown in the zone of the origin', () => {
   expect(toLocalInput(NOON_UTC, 'America/Chicago')).toBe('2026-12-24T06:30')
   expect(toLocalInput(NOON_UTC, 'America/Los_Angeles')).toBe('2026-12-24T04:30')
   expect(formatTime(NOON_UTC.toISOString(), 'America/Chicago')).toMatch(/Thu, Dec 24.*6:30.AM CST/)
+})
+
+test('formatWeekdayAndTime', () => {
+  expect(formatWeekdayAndTime('2026-12-24T14:00:00Z', 'America/Chicago')).toMatch(/^Thu 8:00.AM$/)
 })
 
 test('midnight is 00, not 24', () => {

@@ -76,6 +76,7 @@ export function makePlan(changes: Partial<Plan> = {}): Plan {
     interval_miles: 25,
     requested_interval_miles: 25,
     provider: 'OSRM (car)',
+    weather_provider: 'Open-Meteo',
     routes: [makeRoute(1), makeRoute(2), makeRoute(3)],
     recommendation: { route_id: 'route-2', reason: 'It has fewer Severe miles.' },
     ...changes,

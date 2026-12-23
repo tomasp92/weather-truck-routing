@@ -25,6 +25,8 @@ export function TripForm({ loading, errors, onSubmit }: TripFormProps) {
     departure,
     load,
     intervalMiles,
+    originError,
+    destinationError,
     changeOrigin,
     changeDeparture,
     setDestination,
@@ -54,11 +56,16 @@ export function TripForm({ loading, errors, onSubmit }: TripFormProps) {
         },
       }}
     >
-      <PlaceField label="Origin" value={origin} error={errors.origin} onChange={changeOrigin} />
+      <PlaceField
+        label="Origin"
+        value={origin}
+        error={originError ?? errors.origin}
+        onChange={changeOrigin}
+      />
       <PlaceField
         label="Destination"
         value={destination}
-        error={errors.destination}
+        error={destinationError ?? errors.destination}
         onChange={setDestination}
       />
       <TextField

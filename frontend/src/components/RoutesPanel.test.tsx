@@ -47,3 +47,9 @@ test('says when the checkpoint interval was widened', () => {
   show(makePlan({ interval_miles: 50 }))
   expect(screen.getByText(/checked every 50 miles/)).toBeInTheDocument()
 })
+
+test('credits the service the weather comes from', () => {
+  const plan = makePlan({ weather_provider: 'the National Weather Service' })
+  render(<RoutesPanel plan={plan} selectedId="route-1" loading={false} onSelect={vi.fn()} />)
+  expect(screen.getByText(/Weather by the National Weather Service\./)).toBeInTheDocument()
+})

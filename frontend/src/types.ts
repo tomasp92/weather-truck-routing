@@ -58,6 +58,7 @@ export interface Plan {
   interval_miles: number
   requested_interval_miles: number
   provider: string
+  weather_provider: string
   routes: TruckRoute[]
   recommendation: { route_id: string | null; reason: string }
 }

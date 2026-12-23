@@ -1,7 +1,8 @@
-import Autocomplete from '@mui/material/Autocomplete'
+import Autocomplete, { type AutocompleteInputChangeReason } from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { usePlaceSearch } from '../hooks/usePlaceSearch'
+import { useState } from 'react'
+import { type PlaceSearchStatus, usePlaceSearch } from '../hooks/usePlaceSearch'
 import type { Place } from '../types'
 
 interface PlaceFieldProps {
@@ -11,28 +12,39 @@ interface PlaceFieldProps {
   onChange: (place: Place | null) => void
 }
 
+function emptyListMessage(status: PlaceSearchStatus, searching: boolean): string {
+  if (status === 'failed') return 'The search failed. Try typing again.'
+  if (searching) return 'No US places found'
+  return 'Type a US city'
+}
+
 export function PlaceField({ label, value, error, onChange }: PlaceFieldProps) {
+  const [text, setText] = useState(value?.label ?? '')
   const { options, status, searching, changeQuery } = usePlaceSearch()
+
+  function changeText(input: string, reason: AutocompleteInputChangeReason) {
+    // MUI asks to empty the text when there is no place. The user is still typing it.
+    if (reason === 'reset') return
+    setText(input)
+    changeQuery(input, reason)
+    // The text no longer names the chosen place, so the form must not send it.
+    if (reason === 'input' && value) onChange(null)
+  }
 
   return (
     <Autocomplete
       options={options}
       value={value}
       onChange={(_, place) => onChange(place)}
-      onInputChange={(_, input, reason) => changeQuery(input, reason)}
+      inputValue={text}
+      onInputChange={(_, input, reason) => changeText(input, reason)}
       // The server already filtered the options.
       filterOptions={(all) => all}
       getOptionLabel={(place) => place.label}
       getOptionKey={(place) => `${place.lat},${place.lon}`}
       isOptionEqualToValue={(a, b) => a.lat === b.lat && a.lon === b.lon}
       loading={status === 'loading'}
-      noOptionsText={
-        status === 'failed'
-          ? 'The search failed. Try typing again.'
-          : searching
-            ? 'No US places found'
-            : 'Type a US city'
-      }
+      noOptionsText={emptyListMessage(status, searching)}
       renderOption={({ key, ...props }, place) => (
         <li key={key} {...props}>
           <span>

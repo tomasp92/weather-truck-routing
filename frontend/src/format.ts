@@ -19,6 +19,16 @@ export function formatTime(iso: string | number, timeZone: string): string {
   }).format(new Date(iso))
 }
 
+/** "Thu 8:00 AM", for places that already show the full date. */
+export function formatWeekdayAndTime(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso))
+}
+
 /** The value a datetime-local input needs to show `date` as seen in `timeZone`. */
 export function toLocalInput(date: Date, timeZone: string): string {
   const parts = Object.fromEntries(
