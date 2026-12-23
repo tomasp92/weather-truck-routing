@@ -78,6 +78,16 @@ def test_falls_back_to_the_next_provider(use_routing, caplog):
     assert "fake is down" in caplog.text
 
 
+def test_a_failed_detour_keeps_the_routes_already_found(use_routing):
+    def fetch(stops, alternatives):
+        if len(stops) > 2:
+            raise UpstreamError()
+        return [straight()]
+
+    use_routing(FakeRouting(fetch))
+    assert len(get_routes(ORIGIN, DESTINATION)) == 1
+
+
 def test_long_trips_skip_providers_that_reject_them(use_routing):
     routes = [straight(0), straight(0.5), straight(-0.5)]
     limited = FakeRouting(lambda *a: pytest.fail("called"), max_miles=880)

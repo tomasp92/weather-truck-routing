@@ -43,6 +43,11 @@ def is_different(route: Route, other: Route) -> bool:
 
 
 def _three_routes(provider: RoutingProvider, origin: Point, destination: Point) -> list[Route]:
+    """Up to three different routes from one provider.
+
+    Raises UpstreamError only if there is no route to show: a detour that fails
+    must not throw away the routes already found.
+    """
     routes = provider.fetch_routes([origin, destination], ROUTE_COUNT - 1)[:ROUTE_COUNT]
     if not routes:
         return []
@@ -50,7 +55,12 @@ def _three_routes(provider: RoutingProvider, origin: Point, destination: Point) 
         if len(routes) == ROUTE_COUNT:
             break
         via = offset_midpoint(origin, destination, ratio)
-        for candidate in provider.fetch_routes([origin, via, destination], 0):
+        try:
+            candidates = provider.fetch_routes([origin, via, destination], 0)
+        except UpstreamError:
+            logger.warning("%s failed on a detour, keeping %s routes", provider.name, len(routes))
+            break
+        for candidate in candidates:
             if candidate.duration_s <= routes[0].duration_s * MAX_DETOUR_FACTOR and all(
                 is_different(candidate, route) for route in routes
             ):
