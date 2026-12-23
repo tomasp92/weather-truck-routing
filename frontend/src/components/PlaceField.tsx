@@ -2,7 +2,7 @@ import Autocomplete, { type AutocompleteInputChangeReason } from '@mui/material/
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-import { usePlaceSearch } from '../hooks/usePlaceSearch'
+import { type PlaceSearchStatus, usePlaceSearch } from '../hooks/usePlaceSearch'
 import type { Place } from '../types'
 
 interface PlaceFieldProps {
@@ -10,6 +10,12 @@ interface PlaceFieldProps {
   value: Place | null
   error?: string
   onChange: (place: Place | null) => void
+}
+
+function emptyListMessage(status: PlaceSearchStatus, searching: boolean): string {
+  if (status === 'failed') return 'The search failed. Try typing again.'
+  if (searching) return 'No US places found'
+  return 'Type a US city'
 }
 
 export function PlaceField({ label, value, error, onChange }: PlaceFieldProps) {
@@ -38,13 +44,7 @@ export function PlaceField({ label, value, error, onChange }: PlaceFieldProps) {
       getOptionKey={(place) => `${place.lat},${place.lon}`}
       isOptionEqualToValue={(a, b) => a.lat === b.lat && a.lon === b.lon}
       loading={status === 'loading'}
-      noOptionsText={
-        status === 'failed'
-          ? 'The search failed. Try typing again.'
-          : searching
-            ? 'No US places found'
-            : 'Type a US city'
-      }
+      noOptionsText={emptyListMessage(status, searching)}
       renderOption={({ key, ...props }, place) => (
         <li key={key} {...props}>
           <span>

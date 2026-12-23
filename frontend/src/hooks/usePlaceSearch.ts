@@ -8,11 +8,13 @@ import { useLatestRequest } from './useLatestRequest'
 const SEARCH_DELAY_MS = 250
 const MIN_LENGTH = 2
 
+export type PlaceSearchStatus = 'idle' | 'loading' | 'failed'
+
 /** Searches places as the user types. */
 export function usePlaceSearch() {
   const [query, setQuery] = useState('')
   const [options, setOptions] = useState<Place[]>([])
-  const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>('idle')
+  const [status, setStatus] = useState<PlaceSearchStatus>('idle')
   const startRequest = useLatestRequest()
 
   function showOptions(places: Place[]) {
