@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Tests: `pytest` in `backend`, `npm test` in `frontend`. They never use the network.
+Tests: `pytest` in `backend`, `npm test` in `frontend`. They never use the network. GitHub Actions runs them on every push.
 
 ## How it works
 
