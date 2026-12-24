@@ -1,4 +1,4 @@
-import type { Heatmap, Place, Plan, TripRequest } from './types'
+import type { Heatmap, Place, Plan, TripRequest } from '@/types'
 
 export type FieldErrors = Partial<Record<keyof TripRequest, string>>
 

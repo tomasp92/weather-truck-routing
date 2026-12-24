@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react'
-import { CodeLoadError } from '../../codeLoadError'
-import type { MapPanelProps } from './MapPanel'
-import { MapPlaceholder } from '../MapPlaceholder'
+import { CodeLoadError } from '@/codeLoadError'
+import type { MapPanelProps } from '@/components/LazyMapPanel/MapPanel'
+import { MapPlaceholder } from '@/components/MapPlaceholder'
 
 const MapPanel = lazy(async () => {
   try {
-    const { MapPanel } = await import('./MapPanel')
+    const { MapPanel } = await import('@/components/LazyMapPanel/MapPanel')
     return { default: MapPanel }
   } catch (cause) {
     // React remembers this failure, so rendering again would not download it again.

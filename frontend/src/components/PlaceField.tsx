@@ -1,9 +1,9 @@
 import Autocomplete from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { usePlaceField } from '../hooks/usePlaceField'
-import type { PlaceSearchStatus } from '../hooks/usePlaceSearch'
-import type { Place } from '../types'
+import { usePlaceField } from '@/hooks/usePlaceField'
+import type { PlaceSearchStatus } from '@/hooks/usePlaceSearch'
+import type { Place } from '@/types'
 
 interface PlaceFieldProps {
   label: string

@@ -2,7 +2,7 @@ import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import type { ReactNode } from 'react'
 import { ErrorBoundary as Boundary, type FallbackProps } from 'react-error-boundary'
-import { CodeLoadError } from '../codeLoadError'
+import { CodeLoadError } from '@/codeLoadError'
 
 interface ErrorBoundaryProps {
   /** When it changes, the content is tried again. */

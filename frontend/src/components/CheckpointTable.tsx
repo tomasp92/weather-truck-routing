@@ -4,9 +4,9 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import { memo } from 'react'
-import { formatWeekdayAndTime } from '../format'
-import type { TruckRoute } from '../types'
-import { RiskChip } from './RiskChip'
+import { formatWeekdayAndTime } from '@/format'
+import type { TruckRoute } from '@/types'
+import { RiskChip } from '@/components/RiskChip'
 
 interface CheckpointTableProps {
   route: TruckRoute

@@ -1,9 +1,9 @@
 import Alert from '@mui/material/Alert'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
-import type { FieldErrors } from '../api'
-import type { TripRequest } from '../types'
-import { TripForm } from './TripForm'
+import type { FieldErrors } from '@/api'
+import type { TripRequest } from '@/types'
+import { TripForm } from '@/components/TripForm'
 
 interface TripHeaderProps {
   loading: boolean

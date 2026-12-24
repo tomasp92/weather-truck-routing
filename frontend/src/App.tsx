@@ -1,9 +1,9 @@
-import { ErrorBoundary } from './components/ErrorBoundary'
-import { LazyMapPanel } from './components/LazyMapPanel'
-import { PageLayout } from './components/PageLayout'
-import { RoutesPanel } from './components/RoutesPanel'
-import { TripHeader } from './components/TripHeader'
-import { useTripPlan } from './hooks/useTripPlan'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { LazyMapPanel } from '@/components/LazyMapPanel'
+import { PageLayout } from '@/components/PageLayout'
+import { RoutesPanel } from '@/components/RoutesPanel'
+import { TripHeader } from '@/components/TripHeader'
+import { useTripPlan } from '@/hooks/useTripPlan'
 
 export default function App() {
   const { plan, selectedId, loading, error, fieldErrors, setSelectedId, submitTrip } = useTripPlan()

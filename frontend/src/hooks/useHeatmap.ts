@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ApiError, getHeatmap } from '../api'
-import type { Heatmap } from '../types'
+import { ApiError, getHeatmap } from '@/api'
+import type { Heatmap } from '@/types'
 
 /** What came back for a plan: its heatmap, or why there is none. */
 interface HeatmapResult {

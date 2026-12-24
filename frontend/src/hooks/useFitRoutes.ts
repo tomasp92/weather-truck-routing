@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useMap } from 'react-leaflet'
-import type { Plan } from '../types'
+import type { Plan } from '@/types'
 
 /** Moves the map to show all the routes of a new plan. */
 export function useFitRoutes(plan: Plan) {

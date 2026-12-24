@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatDuration, formatTime, formatWeekdayAndTime, nextFullHour, toLocalInput } from './format'
+import { formatDuration, formatTime, formatWeekdayAndTime, nextFullHour, toLocalInput } from '@/format'
 
 const NOON_UTC = new Date('2026-12-24T12:30:00Z')
 

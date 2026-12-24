@@ -1,5 +1,5 @@
 import Alert from '@mui/material/Alert'
-import type { Plan } from '../types'
+import type { Plan } from '@/types'
 
 interface RecommendationProps {
   plan: Plan

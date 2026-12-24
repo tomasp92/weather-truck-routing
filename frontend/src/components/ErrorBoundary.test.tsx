@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { CodeLoadError } from '../codeLoadError'
-import { ErrorBoundary } from './ErrorBoundary'
+import { CodeLoadError } from '@/codeLoadError'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 
 function Broken(): never {
   throw new Error('broken')

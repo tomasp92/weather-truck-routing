@@ -1,8 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import * as api from '../api'
-import { HEATMAP } from '../test/fixtures'
-import { useHeatmap } from './useHeatmap'
+import * as api from '@/api'
+import { HEATMAP } from '@/test/fixtures'
+import { useHeatmap } from '@/hooks/useHeatmap'
 
 const render = (planId?: string) =>
   renderHook(({ id }) => useHeatmap(id), { initialProps: { id: planId } })

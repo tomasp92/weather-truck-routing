@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { ApiError, searchPlaces } from './api'
+import { ApiError, searchPlaces } from '@/api'
 
 function answerWith(readBody: () => Promise<unknown>, ok = true) {
   vi.stubGlobal('fetch', async () => ({ ok, json: readBody }))

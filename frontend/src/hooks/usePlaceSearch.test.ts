@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
-import * as api from '../api'
-import { CHICAGO } from '../test/fixtures'
-import { usePlaceSearch } from './usePlaceSearch'
+import * as api from '@/api'
+import { CHICAGO } from '@/test/fixtures'
+import { usePlaceSearch } from '@/hooks/usePlaceSearch'
 
 beforeEach(() => {
   vi.useFakeTimers()

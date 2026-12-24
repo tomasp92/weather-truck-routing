@@ -4,10 +4,10 @@ import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import type { FormEvent } from 'react'
-import type { FieldErrors } from '../api'
-import { useTripForm } from '../hooks/useTripForm'
-import type { TripRequest } from '../types'
-import { PlaceField } from './PlaceField'
+import type { FieldErrors } from '@/api'
+import { useTripForm } from '@/hooks/useTripForm'
+import type { TripRequest } from '@/types'
+import { PlaceField } from '@/components/PlaceField'
 
 interface TripFormProps {
   loading: boolean

@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import * as api from '../api'
-import { makePlan, TRIP } from '../test/fixtures'
-import { useTripPlan } from './useTripPlan'
+import * as api from '@/api'
+import { makePlan, TRIP } from '@/test/fixtures'
+import { useTripPlan } from '@/hooks/useTripPlan'
 
 test('selects the recommended route', async () => {
   vi.spyOn(api, 'createPlan').mockResolvedValue(makePlan())

@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { RISK_LEVELS, RISKS } from '../risk'
+import { RISK_LEVELS, RISKS } from '@/risk'
 
 export function Legend() {
   return (
