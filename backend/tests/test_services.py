@@ -5,7 +5,7 @@ import pytest
 
 from routing import adapters
 from routing.adapters.base import HourlyWeather
-from routing.adapters.similar_us_cities import SimilarUsCities
+from routing.adapters.us_cities import SimilarUsCities
 from routing.exceptions import NoRouteFound, UpstreamError, WeatherBusy
 from routing.services import route_finder
 from routing.services.forecast import get_forecast

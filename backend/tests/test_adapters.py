@@ -10,7 +10,7 @@ from routing.adapters.national_weather_service import NationalWeatherService
 from routing.adapters.open_meteo_places import OpenMeteoPlaces
 from routing.adapters.open_meteo_weather import OpenMeteoWeather
 from routing.adapters.osrm import Osrm
-from routing.adapters.similar_us_cities import SimilarUsCities
+from routing.adapters.us_cities import SimilarUsCities, UsCitiesByName
 from routing.adapters.valhalla import Valhalla
 from routing.exceptions import UpstreamError
 
@@ -271,7 +271,7 @@ def test_geocoding_keeps_only_populated_places(monkeypatch):
     assert [p["label"] for p in OpenMeteoPlaces().search("chicago")] == ["Chicago, Illinois"]
 
 
-# --- Similar US cities ------------------------------------------------------
+# --- US cities --------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -289,8 +289,30 @@ def test_similar_cities_forgive_typos_and_accept_the_state(text, city):
     assert SimilarUsCities().search(text)[0]["label"] == city
 
 
-def test_similar_cities_have_what_a_trip_needs():
-    denver = SimilarUsCities().search("denver colorado")[0]
+@pytest.mark.parametrize(
+    ("text", "city"),
+    [
+        ("chi", "Chicago, Illinois"),  # the biggest one first
+        ("Denver, CO", "Denver, Colorado"),
+        ("saint louis", "St. Louis, Missouri"),
+        ("wall", "Wall, South Dakota"),  # before Walla Walla, which is bigger
+    ],
+)
+def test_cities_by_name(text, city):
+    assert UsCitiesByName().search(text)[0]["label"] == city
+
+
+def test_a_city_appears_once_even_if_both_names_match():
+    labels = [place["label"] for place in UsCitiesByName().search("los angeles c")]
+    assert labels == ["Los Angeles, California"]
+
+
+def test_cities_by_name_do_not_forgive_typos():
+    assert UsCitiesByName().search("denvr") == []
+
+
+def test_cities_have_what_a_trip_needs():
+    denver = UsCitiesByName().search("denver colorado")[0]
     assert (denver["lat"], denver["lon"]) == (39.73915, -104.9847)
     assert denver["timezone"] == "America/Denver"
 
