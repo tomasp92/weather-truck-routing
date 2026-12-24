@@ -12,6 +12,12 @@ from .throttles import HeatmapThrottle, PlaceThrottle, PlanThrottle
 
 
 @api_view(["GET"])
+def health(request):
+    """For the host, and for the page to wake up a server that sleeps."""
+    return Response({"status": "ok"})
+
+
+@api_view(["GET"])
 @throttle_classes([PlaceThrottle])
 def geocode(request):
     query = request.query_params.get("q", "").strip()[:100]

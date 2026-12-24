@@ -137,6 +137,16 @@ def test_plans_older_than_a_day_are_deleted(upstream):
     assert RoutePlan.objects.filter(id=recent_id).exists()
 
 
+def test_only_the_page_served_apart_can_read_the_api(settings):
+    page = "https://page.example"
+    settings.CORS_ALLOWED_ORIGINS = [page]
+    allowed = APIClient().get("/api/health/", HTTP_ORIGIN=page)
+    other = APIClient().get("/api/health/", HTTP_ORIGIN="https://other.example")
+    assert allowed.data == {"status": "ok"}
+    assert allowed["Access-Control-Allow-Origin"] == page
+    assert "Access-Control-Allow-Origin" not in other
+
+
 def test_other_sites_are_told_which_site_sends_the_request():
     # Without it, OpenStreetMap answers "Access blocked" instead of the map.
     response = APIClient().get("/api/geocode/")

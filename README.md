@@ -61,6 +61,7 @@ frontend/src/
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /api/health/` | Says that the server is up |
 | `GET /api/geocode/?q=` | US place search |
 | `POST /api/routes/plan/` | Routes, checkpoints, risk and recommendation |
 | `GET /api/routes/heatmap/?plan_id=` | Risk per grid cell for hours 0 to 48 |
