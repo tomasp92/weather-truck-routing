@@ -11,10 +11,13 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+// Empty when the same server has the page and the API.
+const API_URL = import.meta.env.VITE_API_URL ?? ''
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(url, init)
+    response = await fetch(API_URL + path, init)
   } catch (error) {
     if (init?.signal?.aborted) throw error
     throw new ApiError('Could not reach the server. Check your connection and try again.')
@@ -41,6 +44,10 @@ function firstMessage(value: unknown): string {
   if (typeof value === 'string') return value
   if (value && typeof value === 'object') return firstMessage(Object.values(value)[0])
   return 'Check this field.'
+}
+
+export const checkServer = async (signal: AbortSignal) => {
+  await request('/api/health/', { signal })
 }
 
 export const searchPlaces = (query: string, signal: AbortSignal) =>
