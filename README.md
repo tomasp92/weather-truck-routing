@@ -61,6 +61,7 @@ frontend/src/
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /api/health/` | Says that the server is up |
 | `GET /api/geocode/?q=` | US place search |
 | `POST /api/routes/plan/` | Routes, checkpoints, risk and recommendation |
 | `GET /api/routes/heatmap/?plan_id=` | Risk per grid cell for hours 0 to 48 |
@@ -99,6 +100,6 @@ docker build -t truck-routing .
 docker run -p 8000:8000 -e DJANGO_SECRET_KEY=change-me -e DJANGO_ALLOWED_HOSTS=localhost truck-routing
 ```
 
-To deploy it for free on [Render](https://render.com), create a Blueprint from this repository: `render.yaml` has the whole setup. A free service sleeps after 15 minutes without visits and takes about a minute to wake up. Saved plans are lost then, which only means planning the trip again.
+To deploy it for free on [Render](https://render.com), create a Blueprint from this repository: `render.yaml` has the whole setup. There the page is a static site apart from the API, and `CORS_ALLOWED_ORIGINS` lets it in. A free API sleeps after 15 minutes without visits and takes about a minute to wake up; the page opens at once and says so. Saved plans are lost then, which only means planning the trip again.
 
 The API limits requests per IP address. Behind a proxy or load balancer, set `DJANGO_NUM_PROXIES` to how many there are; otherwise all users count as one.

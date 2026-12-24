@@ -11,6 +11,7 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-insecure-key" if DEBUG els
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 if render_host := os.getenv("RENDER_EXTERNAL_HOSTNAME"):  # Render sets it by itself
     ALLOWED_HOSTS.append(render_host)
+# Only for a page that is served apart from the API, as on Render.
 CORS_ALLOWED_ORIGINS = [o for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o]
 
 INSTALLED_APPS = [
@@ -50,7 +51,7 @@ USE_TZ = True
 TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# In production Django serves the built React app too, so no CORS is needed.
+# Django can serve the built React app too, so one container is enough to run it all.
 WHITENOISE_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else None
 WHITENOISE_INDEX_FILE = True
 # Vite puts a hash of the content in these names, so browsers can keep them forever.
