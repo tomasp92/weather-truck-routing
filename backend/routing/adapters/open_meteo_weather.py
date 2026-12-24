@@ -30,7 +30,14 @@ class OpenMeteoWeather:
             "start_date": start.isoformat(),
             "end_date": end.isoformat(),
         }
-        status, data = request_json("GET", URL, service="weather", params=params)
+        status, data = request_json(
+            "GET",
+            URL,
+            service="weather",
+            params=params,
+            # Its limits are per minute or longer. Waiting a second does not help.
+            retry_if_too_many_requests=False,
+        )
         if status != 200:
             raise UpstreamError("The weather service rejected the request. Try another date.")
         # A single point comes without the list.
